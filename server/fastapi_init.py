@@ -1,12 +1,10 @@
 from contextlib import asynccontextmanager
-from pathlib import Path
-
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
 from telegram import Update
 
 from bot_init import create_aplication
 from config.config import SECRET_TOKEN, TELEGRAM_WEBHOOK_PATH, WEBHOOK_URL
+from server.routers.ai_router import router as ai_router
 from server.routers.telegram_router import router as telegram_router
 
 
@@ -39,10 +37,7 @@ async def lifespan(app: FastAPI):
 def init_fastapi_app():
     app = FastAPI(lifespan=lifespan)
 
-    @app.get("/", response_class=FileResponse)
-    async def index():
-        return FileResponse(Path(__file__).resolve().parent.parent / "templates" / "index.html")
-
+    app.include_router(ai_router)
     app.include_router(telegram_router)
 
     return app

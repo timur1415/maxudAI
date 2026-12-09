@@ -2,37 +2,41 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>MaxudAI</title>
+    <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
-        :root { color-scheme: light; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #24231f; background: #f7f6f2; }
+        :root { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: var(--tg-theme-text-color, #24231f); background: var(--tg-theme-bg-color, #f7f6f2); }
         * { box-sizing: border-box; }
         body { margin: 0; }
         .app { display: flex; flex-direction: column; min-height: 100dvh; }
-        header { height: 72px; display: flex; align-items: center; padding: 0 32px; border-bottom: 1px solid #e8e6df; background: #faf9f6; }
+        header { min-height: 72px; display: flex; align-items: center; padding: 0 32px; border-bottom: 1px solid var(--tg-theme-section-separator-color, #e8e6df); background: var(--tg-theme-secondary-bg-color, #faf9f6); }
         .brand { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 700; letter-spacing: -.03em; }
-        .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: #252a23; color: #fff; font-size: 16px; }
+        .brand-mark { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--tg-theme-button-color, #252a23); color: var(--tg-theme-button-text-color, #fff); font-size: 16px; }
         main { width: min(100% - 40px, 760px); margin: 0 auto; flex: 1; display: flex; flex-direction: column; min-height: 0; }
         .conversation { flex: 1; display: flex; flex-direction: column; padding: 48px 0 24px; }
         .welcome { margin: auto 0; padding: 24px 0 72px; }
         .eyebrow { color: #7e8874; text-transform: uppercase; letter-spacing: .14em; font-size: 11px; font-weight: 700; }
         h1 { font-size: clamp(32px, 5vw, 46px); font-weight: 600; letter-spacing: -.055em; margin: 14px 0 10px; }
-        .welcome p { color: #85837c; font-size: 16px; line-height: 1.6; margin: 0; }
+        .welcome p { color: var(--tg-theme-hint-color, #85837c); font-size: 16px; line-height: 1.6; margin: 0; }
         .messages { display: flex; flex-direction: column; gap: 18px; }
-        .message { align-self: flex-end; max-width: min(85%, 560px); padding: 14px 18px; border-radius: 20px 20px 4px 20px; background: #e8ebe4; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-        .composer { position: sticky; bottom: 0; padding: 12px 0 20px; background: #f7f6f2; }
-        form { display: flex; align-items: flex-end; gap: 12px; padding: 12px; background: #fff; border: 1px solid #e6e5de; border-radius: 20px; box-shadow: 0 8px 30px rgba(37, 42, 35, .05); }
+        .message { max-width: min(85%, 560px); padding: 14px 18px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .message.user { align-self: flex-end; border-radius: 20px 20px 4px 20px; background: var(--tg-theme-secondary-bg-color, #e8ebe4); }
+        .message.assistant { align-self: flex-start; border-radius: 20px 20px 20px 4px; background: var(--tg-theme-secondary-bg-color, #fff); }
+        .message.status { color: var(--tg-theme-hint-color, #85837c); }
+        .message.error { color: var(--tg-theme-destructive-text-color, #bd3b32); }
+        .composer { position: sticky; bottom: 0; padding: 12px 0 20px; background: var(--tg-theme-bg-color, #f7f6f2); }
+        form { display: flex; align-items: flex-end; gap: 12px; padding: 12px; background: var(--tg-theme-secondary-bg-color, #fff); border: 1px solid var(--tg-theme-section-separator-color, #e6e5de); border-radius: 20px; box-shadow: 0 8px 30px rgba(37, 42, 35, .05); }
         textarea { flex: 1; min-height: 44px; max-height: 160px; resize: none; padding: 11px 6px; border: 0; outline: 0; color: inherit; background: transparent; font: inherit; line-height: 22px; }
         textarea::placeholder { color: #aaa9a1; }
-        button { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: #252a23; color: white; cursor: pointer; }
-        button:hover { background: #414b3c; }
+        button { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 14px; background: var(--tg-theme-button-color, #252a23); color: var(--tg-theme-button-text-color, white); cursor: pointer; }
+        button:disabled { opacity: .5; cursor: wait; }
         button:focus-visible, textarea:focus-visible { outline: 2px solid #829779; outline-offset: 2px; }
-        .note { margin: 11px 0 0; text-align: center; font-size: 12px; color: #99978f; line-height: 1.4; }
         @media (max-width: 600px) {
             header { height: 64px; padding: 0 20px; }
             .conversation { padding-top: 24px; }
             .welcome { padding-bottom: 48px; }
-            .composer { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+            .composer { padding-bottom: max(16px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
         }
     </style>
 </head>
@@ -51,15 +55,14 @@
                 <div class="messages" id="messages" role="log" aria-live="polite"></div>
             </section>
             <div class="composer">
-                <form id="chat-form">
-                    <textarea id="message" rows="1" placeholder="Напишите сообщение..." aria-label="Сообщение"></textarea>
-                    <button type="submit" aria-label="Отправить сообщение">
+                <form id="chat-form" action="/api/chat" method="post">
+                    <textarea id="message" name="question" rows="1" placeholder="Напишите сообщение..." aria-label="Сообщение" required></textarea>
+                    <button id="send" type="submit" aria-label="Отправить сообщение">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
                             <path d="M12 19V5M5 12l7-7 7 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </button>
                 </form>
-                <p class="note">Нейросеть пока не подключена — сообщения остаются только на этой странице.</p>
             </div>
         </main>
     </div>
@@ -68,6 +71,29 @@
         const input = document.getElementById("message");
         const messages = document.getElementById("messages");
         const welcome = document.getElementById("welcome");
+        const send = document.getElementById("send");
+        function initTelegram() {
+            const telegram = window.Telegram?.WebApp;
+            if (telegram?.initData) {
+                telegram.ready();
+                telegram.expand();
+            }
+        }
+
+        if (window.Telegram?.WebApp) {
+            initTelegram();
+        } else {
+            document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
+        }
+
+        function addMessage(text, role, extraClass = "") {
+            const message = document.createElement("div");
+            message.className = `message ${role} ${extraClass}`.trim();
+            message.textContent = text;
+            messages.appendChild(message);
+            message.scrollIntoView({ block: "nearest" });
+            return message;
+        }
 
         input.addEventListener("input", () => {
             input.style.height = "auto";
@@ -81,20 +107,40 @@
             }
         });
 
-        form.addEventListener("submit", (event) => {
+        form.addEventListener("submit", async (event) => {
             event.preventDefault();
             const text = input.value.trim();
-            if (!text) return;
+            if (!text || send.disabled) return;
 
-            const message = document.createElement("div");
-            message.className = "message";
-            message.textContent = text;
-            messages.appendChild(message);
+            addMessage(text, "user");
             welcome.hidden = true;
             input.value = "";
             input.style.height = "auto";
-            message.scrollIntoView({ block: "nearest" });
-            input.focus();
+            send.disabled = true;
+            const status = addMessage("Думаю…", "assistant", "status");
+
+            try {
+                const body = new FormData();
+                body.append("question", text);
+                const response = await fetch(form.action, { method: "POST", body });
+                if (!response.ok) throw new Error(`Ошибка сервера (${response.status}). Попробуйте ещё раз.`);
+                const html = await response.text();
+                const documentResponse = new DOMParser().parseFromString(html, "text/html");
+                const answer = documentResponse.getElementById("ai-response");
+                if (!answer || !answer.textContent.trim()) throw new Error("Сервер не вернул ответ. Попробуйте ещё раз.");
+                status.textContent = answer.textContent;
+                status.classList.remove("status");
+            } catch (error) {
+                status.textContent = error instanceof TypeError
+                    ? "Не удалось связаться с сервером. Проверьте соединение."
+                    : error.message;
+                status.classList.remove("status");
+                status.classList.add("error");
+                if (!input.value.trim()) input.value = text;
+            } finally {
+                send.disabled = false;
+                status.scrollIntoView({ block: "nearest" });
+            }
         });
     </script>
 </body>
