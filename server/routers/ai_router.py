@@ -71,7 +71,7 @@ async def chat(request: Request, question: str = Form(...), history: str = Form(
                     {"role": "user", "content": question},
                 ],
                 max_tokens=2000,
-                extra_body={"reasoning": {"effort": "medium"}},
+                extra_body={"reasoning": {"effort": "low"}},
             )
         except APITimeoutError as exc:
             logger.warning("Model API request timed out: %s", exc)
@@ -79,6 +79,14 @@ async def chat(request: Request, question: str = Form(...), history: str = Form(
 
     answer = response.choices[0].message.content
     if not answer or not answer.strip():
+        usage = response.usage
+        token_details = usage.completion_tokens_details if usage else None
+        logger.warning(
+            "Model returned an empty response: finish_reason=%s, completion_tokens=%s, reasoning_tokens=%s",
+            response.choices[0].finish_reason,
+            usage.completion_tokens if usage else None,
+            token_details.reasoning_tokens if token_details else None,
+        )
         raise HTTPException(status_code=502, detail="Model returned an empty response")
 
     return templates.TemplateResponse(
