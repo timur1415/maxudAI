@@ -3,20 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#151311">
+    <meta name="theme-color" content="#060910">
     <title>MaxudAI</title>
     <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
         :root {
             color-scheme: dark;
             font-family: "Inter", "Segoe UI", system-ui, sans-serif;
-            color: #f5ebdd;
-            background: #151311;
-            --page: #151311;
-            --surface: #211d19;
-            --line: #524337;
-            --muted: #beb0a1;
-            --orange: #ff843f;
+            color: #eff7ff;
+            background: #060910;
+            --page: #060910;
+            --surface: #101b2a;
+            --line: #304560;
+            --muted: #afc3da;
+            --accent: #308dff;
+            --accent-light: #a4e5ff;
         }
         * { box-sizing: border-box; }
         body {
@@ -24,10 +25,13 @@
             flex-direction: column;
             min-height: 100dvh;
             margin: 0;
+            background:
+                radial-gradient(ellipse 72% 195px at 50% 0%, #a1e6ff55, transparent 100%),
+                linear-gradient(180deg, #1b4f84 0, #11355c 125px, #09182c 260px, var(--page) 430px);
         }
         button, textarea { font: inherit; }
         button { cursor: pointer; }
-        button:focus-visible { outline: 2px solid #ffc297; outline-offset: 3px; }
+        button:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
         button:disabled { cursor: wait; opacity: .58; }
         [hidden] { display: none !important; }
         header {
@@ -36,7 +40,7 @@
             justify-content: space-between;
             gap: 12px;
             padding: max(12px, env(safe-area-inset-top), var(--tg-content-safe-area-inset-top, 0px)) clamp(16px, 3vw, 46px) 12px;
-            border-bottom: 1px solid #302923;
+            border-bottom: 1px solid #a4e5ff26;
         }
         .brand {
             display: flex;
@@ -50,7 +54,7 @@
             width: 23px;
             height: 23px;
             flex: 0 0 23px;
-            background: #abb68a;
+            background: var(--accent-light);
             clip-path: polygon(0 41%, 100% 0, 76% 88%, 62% 55%, 11% 100%, 38% 52%);
         }
         .new-chat {
@@ -59,15 +63,15 @@
             gap: 8px;
             min-height: 44px;
             padding: 0 13px;
-            border: 1px solid #b4653a;
+            border: 1px solid #a4e5ff66;
             border-radius: 9px;
             background: transparent;
             color: inherit;
             font-size: 14px;
             font-weight: 550;
         }
-        .new-chat:hover:not(:disabled) { background: #312319; border-color: var(--orange); }
-        .new-chat-icon { color: var(--orange); font-size: 20px; font-weight: 400; line-height: 1; }
+        .new-chat:hover:not(:disabled) { background: #163754; border-color: var(--accent-light); }
+        .new-chat-icon { color: var(--accent-light); font-size: 20px; font-weight: 400; line-height: 1; }
         main {
             flex: 1;
             display: flex;
@@ -115,7 +119,7 @@
             white-space: pre-wrap;
             overflow-wrap: anywhere;
         }
-        .user .bubble { background: #34251d; }
+        .user .bubble { background: #172e4c; }
         .status .bubble { color: var(--muted); }
         .error .bubble { color: #ffbaaa; border-color: #9a5c50; }
         .composer {
@@ -124,7 +128,7 @@
             padding: 8px 0 max(20px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
             background: var(--page);
         }
-        .is-empty .composer { position: static; padding: 0; }
+        .is-empty .composer { position: static; padding: 0; background: transparent; }
         form {
             display: flex;
             align-items: flex-end;
@@ -134,7 +138,7 @@
             border-radius: 14px;
             background: var(--surface);
         }
-        form:focus-within { border-color: #d18458; box-shadow: 0 0 0 2px #d1845826; }
+        form:focus-within { border-color: #74beff; box-shadow: 0 0 0 2px #74beff29; }
         textarea {
             flex: 1;
             min-width: 0;
@@ -156,10 +160,10 @@
             place-items: center;
             border: 0;
             border-radius: 9px;
-            background: var(--orange);
-            color: #21140c;
+            background: var(--accent);
+            color: #061326;
         }
-        .send:hover:not(:disabled) { background: #ffa16f; }
+        .send:hover:not(:disabled) { background: #69adff; }
         .send::before, .send::after { content: ""; grid-area: 1 / 1; }
         .send::before { width: 2px; height: 16px; border-radius: 2px; background: currentColor; }
         .send::after {
@@ -195,7 +199,7 @@
                 padding: 0;
                 border: 0;
                 border-radius: 12px;
-                background: #24201c;
+                background: #0c2036b8;
             }
             .new-chat-icon { color: inherit; font-size: 25px; }
             main {
@@ -242,16 +246,17 @@
                 position: static;
                 flex: none;
                 padding: 8px 0 max(12px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
+                background: transparent;
             }
             .keyboard-open .composer, .keyboard-open .is-empty .composer { padding-bottom: 8px; }
-            form { border-color: #41372e; border-radius: 20px; }
-            form:focus-within { border-color: #81654f; box-shadow: none; }
+            form { border-color: var(--line); border-radius: 20px; }
+            form:focus-within { border-color: #73a9d8; box-shadow: none; }
             textarea {
                 max-height: min(160px, calc(var(--app-viewport-height, 100dvh) / 3));
                 font-size: 16px;
             }
             .send { border-radius: 14px; -webkit-tap-highlight-color: transparent; }
-            .send:active:not(:disabled) { background: #e67338; }
+            .send:active:not(:disabled) { background: #257de8; }
         }
     </style>
 </head>
