@@ -67,7 +67,7 @@
             font-weight: 550;
         }
         .new-chat:hover:not(:disabled) { background: #312319; border-color: var(--orange); }
-        .new-chat span { color: var(--orange); font-size: 20px; font-weight: 400; line-height: 1; }
+        .new-chat-icon { color: var(--orange); font-size: 20px; font-weight: 400; line-height: 1; }
         main {
             flex: 1;
             display: flex;
@@ -182,11 +182,22 @@
             }
             header {
                 flex: none;
+                border-bottom: 0;
+                padding-bottom: 8px;
                 padding-inline-start: max(16px, env(safe-area-inset-left), var(--tg-content-safe-area-inset-left, 0px));
                 padding-inline-end: max(16px, env(safe-area-inset-right), var(--tg-content-safe-area-inset-right, 0px));
             }
-            .brand { font-size: 19px; }
-            .new-chat { padding-inline: 10px; font-size: 13px; }
+            .brand { font-size: 18px; }
+            .brand-mark, .new-chat-label { display: none; }
+            .new-chat {
+                justify-content: center;
+                width: 44px;
+                padding: 0;
+                border: 0;
+                border-radius: 12px;
+                background: #24201c;
+            }
+            .new-chat-icon { color: inherit; font-size: 25px; }
             main {
                 width: auto;
                 min-height: 0;
@@ -201,7 +212,8 @@
                 min-height: 0;
                 overflow: hidden;
                 margin: 0;
-                font-size: clamp(32px, 8vw, 42px);
+                padding-inline: 8px;
+                font-size: clamp(30px, 8.5vw, 40px);
             }
             .messages {
                 min-height: 0;
@@ -210,6 +222,16 @@
                 padding: 18px 0 12px;
             }
             .message { flex: none; scroll-margin-bottom: 0; }
+            .speaker {
+                position: absolute;
+                width: 1px;
+                height: 1px;
+                margin: -1px;
+                overflow: hidden;
+                clip-path: inset(50%);
+                white-space: nowrap;
+            }
+            .user .bubble { padding: 9px 13px; border: 0; }
             .assistant { max-width: 100%; }
             .assistant .bubble {
                 padding: 0 3px;
@@ -222,7 +244,8 @@
                 padding: 8px 0 max(12px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
             }
             .keyboard-open .composer, .keyboard-open .is-empty .composer { padding-bottom: 8px; }
-            form { border-radius: 22px; }
+            form { border-color: #41372e; border-radius: 20px; }
+            form:focus-within { border-color: #81654f; box-shadow: none; }
             textarea {
                 max-height: min(160px, calc(var(--app-viewport-height, 100dvh) / 3));
                 font-size: 16px;
@@ -235,7 +258,10 @@
 <body>
     <header>
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span> MaxudAI</div>
-        <button type="button" class="new-chat" id="new-chat"><span aria-hidden="true">+</span> Новый чат</button>
+        <button type="button" class="new-chat" id="new-chat" aria-label="Новый чат">
+            <span class="new-chat-icon" aria-hidden="true">+</span>
+            <span class="new-chat-label">Новый чат</span>
+        </button>
     </header>
     <main id="chat" class="is-empty" aria-label="Чат MaxudAI">
         <h1 id="welcome">Что обсудим?</h1>
