@@ -201,12 +201,71 @@
         const newChat = document.getElementById("new-chat");
         const chat = document.getElementById("chat");
 
+        const historyKey = "maxudai.chat.history";
+        const contextTurns = 8;
+        const maxContextMessageLength = 2000;
+        const turns = loadHistory();
+
+        function loadHistory() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem(historyKey));
+                if (Array.isArray(saved)) {
+                    return saved.filter((turn) =>
+                        typeof turn?.question === "string" && typeof turn?.answer === "string"
+                    );
+                }
+            } catch {
+                // Storage may be unavailable in the embedded browser.
+            }
+            return [];
+        }
+
+        function saveHistory() {
+            try {
+                if (turns.length) {
+                    sessionStorage.setItem(historyKey, JSON.stringify(turns));
+                } else {
+                    sessionStorage.removeItem(historyKey);
+                }
+            } catch {
+                // Keep using the in-memory conversation if storage fails.
+            }
+        }
+
+        function questionWithContext(question) {
+            if (!turns.length) return question;
+
+            const previousTurns = turns.slice(-contextTurns).map((turn) => ({
+                question: contextExcerpt(turn.question),
+                answer: contextExcerpt(turn.answer),
+            }));
+            return [
+                "Вот предыдущие реплики диалога в JSON. Используй их как контекст для ответа на текущий запрос.",
+                JSON.stringify(previousTurns),
+                "Текущий запрос пользователя",
+                question,
+            ].join("\n\n");
+        }
+
+        function contextExcerpt(text) {
+            if (text.length <= maxContextMessageLength) return text;
+            const half = maxContextMessageLength / 2;
+            return text.slice(0, half) + "\n[…]\n" + text.slice(-half);
+        }
+
+        function showConversation() {
+            welcome.hidden = true;
+            chat.classList.remove("is-empty");
+        }
+
         function resizeInput() {
             input.style.height = "auto";
             input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
         }
 
         newChat.addEventListener("click", () => {
+            turns.length = 0;
+            saveHistory();
             messages.replaceChildren();
             welcome.hidden = false;
             chat.classList.add("is-empty");
@@ -244,6 +303,14 @@
             return { message, bubble };
         }
 
+        if (turns.length) {
+            showConversation();
+            for (const turn of turns) {
+                addMessage(turn.question, "user");
+                addMessage(turn.answer, "assistant");
+            }
+        }
+
         input.addEventListener("input", resizeInput);
 
         input.addEventListener("keydown", (event) => {
@@ -258,8 +325,7 @@
             const text = input.value.trim();
             if (!text || send.disabled) return;
 
-            welcome.hidden = true;
-            chat.classList.remove("is-empty");
+            showConversation();
             addMessage(text, "user");
             input.value = "";
             input.style.height = "auto";
@@ -269,7 +335,7 @@
 
             try {
                 const body = new FormData();
-                body.append("question", text);
+                body.append("question", questionWithContext(text));
                 const response = await fetch(form.action, { method: "POST", body });
                 if (!response.ok) throw new Error(`Ошибка сервера (${response.status}). Попробуйте ещё раз.`);
                 const html = await response.text();
@@ -278,6 +344,8 @@
                 if (!answer || !answer.textContent.trim()) throw new Error("Сервер не вернул ответ. Попробуйте ещё раз.");
                 bubble.textContent = answer.textContent;
                 message.classList.remove("status");
+                turns.push({ question: text, answer: answer.textContent });
+                saveHistory();
             } catch (error) {
                 bubble.textContent = error instanceof TypeError
                     ? "Не удалось связаться с сервером. Проверьте соединение."
