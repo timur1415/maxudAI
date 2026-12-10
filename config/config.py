@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-CHAT_GPT_TOKEN = os.getenv("CHAT_GPT_TOKEN")
+OPENAI_TOKEN = os.getenv("OPEN_AI_TOKEN")
+OPENAI_BASE_URL = os.getenv("OPEN_AI_BASE_URL")
 TOKEN = os.getenv("TOKEN")
 WEBHOOK_URL = os.getenv("WEBHOOK_URL")
 TELEGRAM_WEBHOOK_PATH = os.getenv("TELEGRAM_WEBHOOK_PATH")
