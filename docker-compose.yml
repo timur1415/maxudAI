@@ -1,0 +1,12 @@
+services:
+  vpn_bot:
+    build: .
+    container_name: maxudAI
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "8000:8001"
+    volumes:
+      - ./photo:/app/photo
+      - ./templates:/app/templates
