@@ -169,10 +169,66 @@
             border-width: 2px 0 0 2px;
             transform: translateY(-2px) rotate(45deg);
         }
-        @media (max-width: 540px) {
+        @media (max-width: 640px), (max-width: 950px) and (hover: none) and (orientation: landscape) {
+            html { overflow: hidden; overscroll-behavior: none; }
+            body {
+                position: fixed;
+                inset-inline: 0;
+                top: var(--app-viewport-top, 0px);
+                height: 100vh;
+                height: var(--app-viewport-height, 100dvh);
+                min-height: 0;
+                overflow: hidden;
+            }
+            header {
+                flex: none;
+                padding-inline-start: max(16px, env(safe-area-inset-left), var(--tg-content-safe-area-inset-left, 0px));
+                padding-inline-end: max(16px, env(safe-area-inset-right), var(--tg-content-safe-area-inset-right, 0px));
+            }
             .brand { font-size: 19px; }
-            .new-chat { padding-inline: 9px; font-size: 13px; }
-            .composer { padding-bottom: max(10px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
+            .new-chat { padding-inline: 10px; font-size: 13px; }
+            main {
+                width: auto;
+                min-height: 0;
+                margin-inline-start: max(16px, env(safe-area-inset-left), var(--tg-content-safe-area-inset-left, 0px));
+                margin-inline-end: max(16px, env(safe-area-inset-right), var(--tg-content-safe-area-inset-right, 0px));
+            }
+            main.is-empty { justify-content: flex-start; padding-bottom: 0; }
+            h1 {
+                flex: 1;
+                display: grid;
+                place-items: center;
+                min-height: 0;
+                overflow: hidden;
+                margin: 0;
+                font-size: clamp(32px, 8vw, 42px);
+            }
+            .messages {
+                min-height: 0;
+                overflow-y: auto;
+                overscroll-behavior-y: contain;
+                padding: 18px 0 12px;
+            }
+            .message { flex: none; scroll-margin-bottom: 0; }
+            .assistant { max-width: 100%; }
+            .assistant .bubble {
+                padding: 0 3px;
+                border: 0;
+                background: transparent;
+            }
+            .composer, .is-empty .composer {
+                position: static;
+                flex: none;
+                padding: 8px 0 max(12px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
+            }
+            .keyboard-open .composer, .keyboard-open .is-empty .composer { padding-bottom: 8px; }
+            form { border-radius: 22px; }
+            textarea {
+                max-height: min(160px, calc(var(--app-viewport-height, 100dvh) / 3));
+                font-size: 16px;
+            }
+            .send { border-radius: 14px; -webkit-tap-highlight-color: transparent; }
+            .send:active:not(:disabled) { background: #e67338; }
         }
     </style>
 </head>
@@ -200,6 +256,9 @@
 
         const newChat = document.getElementById("new-chat");
         const chat = document.getElementById("chat");
+        const mobileLayout = window.matchMedia(
+            "(max-width: 640px), (max-width: 950px) and (hover: none) and (orientation: landscape)"
+        );
 
         const historyKey = "maxudai.chat.history";
         const contextTurns = 8;
@@ -258,9 +317,40 @@
             chat.classList.remove("is-empty");
         }
 
+        function isNearLatest() {
+            return messages.scrollHeight - messages.clientHeight - messages.scrollTop <= 24;
+        }
+
+        function scrollToLatest(message) {
+            if (mobileLayout.matches) {
+                messages.scrollTop = messages.scrollHeight;
+            } else {
+                message?.scrollIntoView({ block: "nearest" });
+            }
+        }
+
+        function updateViewport() {
+            input.enterKeyHint = mobileLayout.matches ? "enter" : "send";
+            if (!mobileLayout.matches) return;
+
+            const viewport = window.visualViewport;
+            if (viewport && viewport.scale !== 1) return;
+            const followLatest = isNearLatest();
+            const telegram = window.Telegram?.WebApp;
+            const telegramHeight = telegram?.initData && telegram.viewportHeight;
+            const height = Math.min(viewport?.height ?? window.innerHeight, telegramHeight || Infinity);
+
+            document.body.style.setProperty("--app-viewport-height", `${height}px`);
+            document.body.style.setProperty("--app-viewport-top", `${Math.max(0, viewport?.offsetTop ?? 0)}px`);
+            document.body.classList.toggle("keyboard-open", window.innerHeight - height > 80);
+            if (followLatest) scrollToLatest();
+        }
+
         function resizeInput() {
+            const followLatest = mobileLayout.matches && isNearLatest();
             input.style.height = "auto";
             input.style.height = `${Math.min(input.scrollHeight, 160)}px`;
+            if (followLatest) scrollToLatest();
         }
 
         newChat.addEventListener("click", () => {
@@ -271,7 +361,11 @@
             chat.classList.add("is-empty");
             input.value = "";
             resizeInput();
-            input.focus();
+            if (mobileLayout.matches) {
+                input.blur();
+            } else {
+                input.focus();
+            }
         });
 
         function initTelegram() {
@@ -279,6 +373,8 @@
             if (telegram?.initData) {
                 telegram.ready();
                 telegram.expand();
+                telegram.onEvent?.("viewportChanged", updateViewport);
+                updateViewport();
             }
         }
 
@@ -287,6 +383,11 @@
         } else {
             document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
         }
+
+        window.addEventListener("resize", updateViewport);
+        window.visualViewport?.addEventListener("resize", updateViewport);
+        window.visualViewport?.addEventListener("scroll", updateViewport);
+        updateViewport();
 
         function addMessage(text, role, extraClass = "") {
             const message = document.createElement("div");
@@ -299,7 +400,6 @@
             bubble.textContent = text;
             message.append(speaker, bubble);
             messages.appendChild(message);
-            message.scrollIntoView({ block: "nearest" });
             return { message, bubble };
         }
 
@@ -309,12 +409,19 @@
                 addMessage(turn.question, "user");
                 addMessage(turn.answer, "assistant");
             }
+            scrollToLatest(messages.lastElementChild);
         }
 
         input.addEventListener("input", resizeInput);
 
+        send.addEventListener("pointerdown", (event) => {
+            if (mobileLayout.matches && document.activeElement === input) {
+                event.preventDefault();
+            }
+        });
+
         input.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+            if (!mobileLayout.matches && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
                 event.preventDefault();
                 form.requestSubmit();
             }
@@ -332,7 +439,9 @@
             send.disabled = true;
             newChat.disabled = true;
             const { message, bubble } = addMessage("Готовлю ответ…", "assistant", "status");
+            scrollToLatest(message);
 
+            let followAnswer;
             try {
                 const body = new FormData();
                 body.append("question", questionWithContext(text));
@@ -342,11 +451,13 @@
                 const documentResponse = new DOMParser().parseFromString(html, "text/html");
                 const answer = documentResponse.getElementById("ai-response");
                 if (!answer || !answer.textContent.trim()) throw new Error("Сервер не вернул ответ. Попробуйте ещё раз.");
+                followAnswer = isNearLatest();
                 bubble.textContent = answer.textContent;
                 message.classList.remove("status");
                 turns.push({ question: text, answer: answer.textContent });
                 saveHistory();
             } catch (error) {
+                followAnswer = isNearLatest();
                 bubble.textContent = error instanceof TypeError
                     ? "Не удалось связаться с сервером. Проверьте соединение."
                     : error.message;
@@ -359,7 +470,7 @@
             } finally {
                 send.disabled = false;
                 newChat.disabled = false;
-                message.scrollIntoView({ block: "nearest" });
+                if (!mobileLayout.matches || followAnswer) scrollToLatest(message);
             }
         });
     </script>
