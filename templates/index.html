@@ -7,9 +7,10 @@
     <title>MaxudAI</title>
     <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
     <style>
+        {% include 'assets/chat-fonts.css' %}
         :root {
             color-scheme: dark;
-            font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+            font-family: "Golos Text", "Segoe UI", system-ui, sans-serif;
             color: #eff7ff;
             background: #060910;
             --page: #060910;
@@ -84,7 +85,7 @@
         h1 {
             margin: 0 0 clamp(16px, 4vw, 37px);
             text-align: center;
-            font: 400 clamp(36px, 5.4vw, 66px)/1.08 Georgia, "Noto Serif", serif;
+            font: 500 clamp(31px, 4.8vw, 60px)/1.16 "Unbounded", system-ui, sans-serif;
             letter-spacing: -.05em;
         }
         .messages {
@@ -156,6 +157,64 @@
             line-height: 24px;
         }
         textarea::placeholder { color: var(--muted); }
+        .voice-status {
+            margin: 0 4px 7px;
+            color: var(--muted);
+            font-size: 13px;
+            line-height: 1.4;
+        }
+        .voice-status:empty {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+        .voice {
+            display: grid;
+            place-items: center;
+            flex: 0 0 44px;
+            height: 46px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--muted);
+        }
+        .voice:hover, .voice.is-listening { background: #19314d; color: var(--accent-light); }
+        .mic-icon {
+            position: relative;
+            width: 8px;
+            height: 13px;
+            margin-top: -6px;
+            border: 1.5px solid currentColor;
+            border-radius: 5px;
+        }
+        .mic-icon::before, .mic-icon::after { content: ""; position: absolute; left: 50%; }
+        .mic-icon::before {
+            top: 4px;
+            width: 14px;
+            height: 11px;
+            border: 1.5px solid currentColor;
+            border-top: 0;
+            border-radius: 0 0 8px 8px;
+            transform: translateX(-50%);
+        }
+        .mic-icon::after {
+            top: 15px;
+            width: 1.5px;
+            height: 4px;
+            background: currentColor;
+            transform: translateX(-50%);
+        }
+        .is-listening .mic-icon {
+            width: 13px;
+            height: 13px;
+            margin: 0;
+            border: 0;
+            border-radius: 3px;
+            background: currentColor;
+        }
+        .is-listening .mic-icon::before, .is-listening .mic-icon::after { display: none; }
         .send {
             flex: 0 0 46px;
             height: 46px;
@@ -285,7 +344,7 @@
                 overflow: hidden;
                 margin: 0;
                 padding-inline: 8px;
-                font-size: clamp(30px, 8.5vw, 40px);
+                font-size: clamp(25px, 7.5vw, 38px);
             }
             .messages {
                 min-height: 0;
@@ -340,8 +399,12 @@
         <h1 id="welcome">Что обсудим?</h1>
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
         <div class="composer">
+            <p class="voice-status" id="voice-status" role="status"></p>
             <form id="chat-form" action="/api/chat" method="post">
                 <textarea id="message" name="question" rows="1" placeholder="Напишите сообщение…" aria-label="Сообщение" required></textarea>
+                <button class="voice" id="voice" type="button" aria-label="Голосовой ввод" title="Голосовой ввод" hidden>
+                    <span class="mic-icon" aria-hidden="true"></span>
+                </button>
                 <button class="send" id="send" type="submit" aria-label="Отправить сообщение"></button>
             </form>
         </div>
@@ -352,6 +415,8 @@
         const messages = document.getElementById("messages");
         const welcome = document.getElementById("welcome");
         const send = document.getElementById("send");
+        const voice = document.getElementById("voice");
+        const voiceStatus = document.getElementById("voice-status");
 
         const newChat = document.getElementById("new-chat");
         const chat = document.getElementById("chat");
@@ -363,6 +428,102 @@
         const contextTurns = 8;
         const maxContextMessageLength = 2000;
         const turns = loadHistory();
+        const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let keyboardDictationOnly = !window.isSecureContext || !Recognition;
+        let dictation = null;
+
+        function updateVoiceButton() {
+            voice.hidden = keyboardDictationOnly && !mobileLayout.matches;
+        }
+
+        function showVoiceStatus(text) {
+            const followLatest = mobileLayout.matches && isNearLatest();
+            voiceStatus.textContent = text;
+            if (followLatest) scrollToLatest();
+        }
+
+        function setDictation(session) {
+            dictation = session;
+            const label = session ? "Остановить диктовку" : "Голосовой ввод";
+            voice.classList.toggle("is-listening", Boolean(session));
+            voice.setAttribute("aria-label", label);
+            voice.title = label;
+        }
+
+        function cancelDictation() {
+            const session = dictation;
+            setDictation(null);
+            session?.abort();
+            showVoiceStatus("");
+        }
+
+        function dictationError(session, error) {
+            if (dictation !== session) return;
+
+            setDictation(null);
+            if (error === "no-speech") {
+                showVoiceStatus("Речь не распознана. Попробуй ещё раз.");
+            } else if (error === "aborted") {
+                showVoiceStatus("");
+            } else if (mobileLayout.matches) {
+                keyboardDictationOnly = true;
+                showVoiceStatus("Нажми «Голосовой ввод» ещё раз, затем микрофон на клавиатуре.");
+            } else if (error === "not-allowed" || error === "service-not-allowed") {
+                showVoiceStatus("Разреши доступ к микрофону в браузере и попробуй ещё раз.");
+            } else {
+                showVoiceStatus("Диктовка недоступна. Попробуй ещё раз.");
+            }
+        }
+
+        voice.addEventListener("click", () => {
+            if (dictation) {
+                dictation.stop();
+                return;
+            }
+            if (keyboardDictationOnly) {
+                input.focus();
+                showVoiceStatus("Для диктовки нажми микрофон на клавиатуре.");
+                return;
+            }
+
+            let session = null;
+            try {
+                session = new Recognition();
+                session.lang = "ru-RU";
+                setDictation(session);
+                showVoiceStatus("Подключаю микрофон…");
+                session.onstart = () => {
+                    if (dictation === session) showVoiceStatus("Слушаю…");
+                };
+                session.onresult = ({ results, resultIndex }) => {
+                    if (dictation !== session) return;
+
+                    const transcript = Array.from(results).slice(resultIndex)
+                        .filter((result) => result.isFinal)
+                        .map((result) => result[0].transcript.trim())
+                        .filter(Boolean)
+                        .join(" ");
+                    if (transcript) {
+                        const separator = input.value && !/\s$/.test(input.value) ? " " : "";
+                        input.value += separator + transcript;
+                        resizeInput();
+                    }
+                };
+                session.onerror = ({ error }) => dictationError(session, error);
+                session.onend = () => {
+                    if (dictation !== session) return;
+                    setDictation(null);
+                    showVoiceStatus("");
+                };
+                session.start();
+            } catch {
+                dictationError(session);
+            }
+        });
+
+        updateVoiceButton();
+        mobileLayout.addEventListener("change", updateVoiceButton);
+        window.addEventListener("pagehide", cancelDictation);
 
         function loadHistory() {
             try {
@@ -446,6 +607,7 @@
         }
 
         newChat.addEventListener("click", () => {
+            cancelDictation();
             turns.length = 0;
             saveHistory();
             messages.replaceChildren();
@@ -516,7 +678,10 @@
             scrollToLatest(messages.lastElementChild);
         }
 
-        input.addEventListener("input", resizeInput);
+        input.addEventListener("input", () => {
+            if (!dictation && voiceStatus.textContent) showVoiceStatus("");
+            resizeInput();
+        });
         input.addEventListener("focus", () => {
             if (!mobileLayout.matches) return;
             // Wait for the keyboard animation to finish, then re-sync layout.
@@ -551,6 +716,7 @@
             const text = input.value.trim();
             if (!text || send.disabled) return;
 
+            cancelDictation();
             showConversation();
             addMessage(text, "user");
             input.value = "";
