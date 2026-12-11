@@ -6,8 +6,8 @@
     <meta name="theme-color" content="#060910">
     <title>MaxudAI</title>
     <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
+    {% include 'assets/chat-fonts.html' %}
     <style>
-        {% include 'assets/chat-fonts.css' %}
         :root {
             color-scheme: dark;
             font-family: "Golos Text", "Segoe UI", system-ui, sans-serif;
@@ -122,7 +122,9 @@
             overflow-wrap: anywhere;
         }
         .user .bubble { background: #172e4c; }
-        .assistant .bubble { padding: 0 3px; background: transparent; }
+        .assistant .bubble { padding: 0 3px; background: transparent; overflow-x: auto; }
+        .bubble .math-block { display: block; margin-block: .35em; }
+        .bubble math { font-size: 1.05em; }
         .error .bubble { padding: 10px 13px; }
         .status .bubble { color: var(--muted); }
         .error .bubble { color: #ffbaaa; background: #3a1f1f; }
@@ -409,6 +411,7 @@
             </form>
         </div>
     </main>
+    {% include 'assets/temml.html' %}
     <script>
         const form = document.getElementById("chat-form");
         const input = document.getElementById("message");
@@ -655,6 +658,33 @@
         window.visualViewport?.addEventListener("scroll", updateViewport);
         updateViewport();
 
+        // Skip code and match standard TeX fences. A closing dollar before a digit is currency.
+        const mathTokens = /\x60{3}[\s\S]*?(?:\x60{3}|$)|\x60[^\x60\n]+\x60|\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)|\$(?![\s$])((?:\\.|[^\\$\x60\n])*?[^\s$\\\x60])\$(?![\d$])/g;
+
+        function renderAssistantText(bubble, text) {
+            const fragment = document.createDocumentFragment();
+            let start = 0;
+            for (const match of text.matchAll(mathTokens)) {
+                const [raw, dollars, brackets, parentheses, inline] = match;
+                const expression = dollars ?? brackets ?? parentheses ?? inline;
+                if (expression === undefined || text[match.index - 1] === "\\") continue;
+
+                const math = document.createElement("span");
+                const displayMode = dollars !== undefined || brackets !== undefined;
+                if (displayMode) math.className = "math-block";
+                try {
+                    window.temml.render(expression, math, { displayMode, trust: false, throwOnError: true });
+                } catch {
+                    // Preserve the original text if the expression is malformed.
+                    continue;
+                }
+                fragment.append(text.slice(start, match.index), math);
+                start = match.index + raw.length;
+            }
+            fragment.append(text.slice(start));
+            bubble.replaceChildren(fragment);
+        }
+
         function addMessage(text, role, extraClass = "") {
             const message = document.createElement("div");
             message.className = `message ${role} ${extraClass}`.trim();
@@ -663,7 +693,11 @@
             speaker.textContent = role === "user" ? "Вы" : "MaxudAI";
             const bubble = document.createElement("p");
             bubble.className = "bubble";
-            bubble.textContent = text;
+            if (role === "assistant" && extraClass !== "status") {
+                renderAssistantText(bubble, text);
+            } else {
+                bubble.textContent = text;
+            }
             message.append(speaker, bubble);
             messages.appendChild(message);
             return { message, bubble };
@@ -738,7 +772,7 @@
                 const answer = documentResponse.getElementById("ai-response");
                 if (!answer || !answer.textContent.trim()) throw new Error("Сервер не вернул ответ. Попробуйте ещё раз.");
                 followAnswer = isNearLatest();
-                bubble.textContent = answer.textContent;
+                renderAssistantText(bubble, answer.textContent);
                 message.classList.remove("status");
                 turns.push({ question: text, answer: answer.textContent });
                 saveHistory();
