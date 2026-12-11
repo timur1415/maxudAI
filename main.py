@@ -1,4 +1,5 @@
 import uvicorn
+
 from server.fastapi_init import init_fastapi_app
 
 app = init_fastapi_app()
