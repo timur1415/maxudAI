@@ -432,7 +432,10 @@
         const maxContextMessageLength = 2000;
         const turns = loadHistory();
         const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-        let keyboardDictationOnly = !window.isSecureContext || !Recognition;
+        const canRecord = window.isSecureContext
+            && typeof window.MediaRecorder === "function"
+            && typeof navigator.mediaDevices?.getUserMedia === "function";
+        let keyboardDictationOnly = !window.isSecureContext || (!canRecord && !Recognition);
         let dictation = null;
 
         function updateVoiceButton() {
@@ -482,6 +485,108 @@
             }
         }
 
+        function insertDictation(transcript) {
+            if (!transcript) return;
+            const separator = input.value && !/\s$/.test(input.value) ? " " : "";
+            input.value += separator + transcript;
+            resizeInput();
+        }
+
+        async function startRecording() {
+            const upload = new AbortController();
+            const chunks = [];
+            let stream;
+            let recorder;
+            let recordingLimit;
+            let uploading = false;
+
+            function releaseMicrophone() {
+                clearTimeout(recordingLimit);
+                for (const track of stream?.getTracks() ?? []) track.stop();
+            }
+
+            const session = {
+                stop() {
+                    if (recorder?.state === "recording") {
+                        recorder.stop();
+                    } else if (!recorder || uploading) {
+                        cancelDictation();
+                    }
+                },
+                abort() {
+                    upload.abort();
+                    if (recorder?.state === "recording") recorder.stop();
+                    releaseMicrophone();
+                },
+            };
+            setDictation(session);
+            showVoiceStatus("Подключаю микрофон…");
+
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                if (dictation !== session) {
+                    releaseMicrophone();
+                    return;
+                }
+                recorder = new MediaRecorder(stream, { audioBitsPerSecond: 64000 });
+                recorder.ondataavailable = ({ data }) => {
+                    if (data.size) chunks.push(data);
+                };
+                recorder.onerror = () => {
+                    session.abort();
+                    dictationError(session, "audio-capture");
+                };
+                recorder.onstop = async () => {
+                    releaseMicrophone();
+                    if (dictation !== session) return;
+
+                    const audio = new Blob(chunks, { type: recorder.mimeType });
+                    if (!audio.size) {
+                        dictationError(session, "no-speech");
+                        return;
+                    }
+
+                    uploading = true;
+                    voice.setAttribute("aria-label", "Отменить диктовку");
+                    voice.title = "Отменить диктовку";
+                    showVoiceStatus("Распознаю…");
+                    try {
+                        const result = await fetch("/api/transcribe", {
+                            method: "POST",
+                            body: audio,
+                            signal: upload.signal,
+                        });
+                        if (result.status === 422) {
+                            dictationError(session, "no-speech");
+                            return;
+                        }
+                        if (result.status === 429) {
+                            if (dictation === session) {
+                                setDictation(null);
+                                showVoiceStatus("Распознавание занято. Попробуй ещё раз через несколько секунд.");
+                            }
+                            return;
+                        }
+                        if (!result.ok) throw new Error("Transcription failed");
+                        const { text } = await result.json();
+                        if (dictation !== session) return;
+                        insertDictation(text.trim());
+                        setDictation(null);
+                        showVoiceStatus("");
+                    } catch {
+                        dictationError(session, "network");
+                    }
+                };
+                recorder.start();
+                recordingLimit = setTimeout(session.stop, 45000);
+                showVoiceStatus("Слушаю… Нажми квадрат, когда закончишь.");
+            } catch (error) {
+                releaseMicrophone();
+                const denied = error.name === "NotAllowedError" || error.name === "SecurityError";
+                dictationError(session, denied ? "not-allowed" : "audio-capture");
+            }
+        }
+
         voice.addEventListener("click", () => {
             if (dictation) {
                 dictation.stop();
@@ -490,6 +595,10 @@
             if (keyboardDictationOnly) {
                 input.focus();
                 showVoiceStatus("Для диктовки нажми микрофон на клавиатуре.");
+                return;
+            }
+            if (canRecord) {
+                startRecording();
                 return;
             }
 
@@ -510,11 +619,7 @@
                         .map((result) => result[0].transcript.trim())
                         .filter(Boolean)
                         .join(" ");
-                    if (transcript) {
-                        const separator = input.value && !/\s$/.test(input.value) ? " " : "";
-                        input.value += separator + transcript;
-                        resizeInput();
-                    }
+                    insertDictation(transcript);
                 };
                 session.onerror = ({ error }) => dictationError(session, error);
                 session.onend = () => {
