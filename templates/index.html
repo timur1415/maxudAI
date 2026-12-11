@@ -468,13 +468,17 @@
                 showVoiceStatus("Речь не распознана. Попробуй ещё раз.");
             } else if (error === "aborted") {
                 showVoiceStatus("");
-            } else if (mobileLayout.matches) {
-                keyboardDictationOnly = true;
-                showVoiceStatus("Нажми «Голосовой ввод» ещё раз, затем микрофон на клавиатуре.");
             } else if (error === "not-allowed" || error === "service-not-allowed") {
-                showVoiceStatus("Разреши доступ к микрофону в браузере и попробуй ещё раз.");
+                if (mobileLayout.matches) {
+                    keyboardDictationOnly = true;
+                    showVoiceStatus("Нажми «Голосовой ввод» ещё раз, затем микрофон на клавиатуре.");
+                } else {
+                    showVoiceStatus("Разреши доступ к микрофону в браузере и попробуй ещё раз.");
+                }
+            } else if (mobileLayout.matches) {
+                showVoiceStatus("Диктовка прервалась. Попробуй ещё раз или используй микрофон на клавиатуре.");
             } else {
-                showVoiceStatus("Диктовка недоступна. Попробуй ещё раз.");
+                showVoiceStatus("Диктовка прервалась. Попробуй ещё раз.");
             }
         }
 
