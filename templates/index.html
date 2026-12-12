@@ -281,6 +281,17 @@
         .message.restored { animation: none; }
         .message.error .bubble { animation: shake .4s; }
         .bubble { transition: background .3s, color .3s, border-color .3s; }
+        .bubble.is-typing::after {
+            content: "";
+            display: inline-block;
+            width: 2px;
+            height: 1em;
+            margin-left: 3px;
+            background: var(--accent-light);
+            vertical-align: -.14em;
+            animation: cursor-blink .75s steps(1) infinite;
+        }
+        @keyframes cursor-blink { 50% { opacity: 0; } }
         .status .bubble::after {
             content: "";
             display: inline-block;
@@ -694,7 +705,7 @@
         }
 
         function updateViewport() {
-            input.enterKeyHint = mobileLayout.matches ? "enter" : "send";
+            input.enterKeyHint = "send";
             if (!mobileLayout.matches) return;
 
             const viewport = window.visualViewport;
@@ -794,6 +805,41 @@
             bubble.replaceChildren(fragment);
         }
 
+        const typeDelay = 7;
+
+        async function typeAssistantText(bubble, message, text) {
+            bubble.classList.add("is-typing");
+            bubble.replaceChildren();
+            let start = 0;
+
+            async function typePlainText(value) {
+                const node = document.createTextNode("");
+                bubble.appendChild(node);
+                for (const character of Array.from(value)) {
+                    const followLatest = isNearLatest();
+                    node.data += character;
+                    if (followLatest) scrollToLatest(message);
+                    await new Promise((resolve) => setTimeout(resolve, typeDelay));
+                }
+            }
+
+            for (const match of text.matchAll(mathTokens)) {
+                const [raw, dollars, brackets, parentheses, inline] = match;
+                const expression = dollars ?? brackets ?? parentheses ?? inline;
+                if (expression === undefined || text[match.index - 1] === "\\") continue;
+
+                await typePlainText(text.slice(start, match.index));
+                const end = match.index + raw.length;
+                renderAssistantText(bubble, text.slice(0, end));
+                if (isNearLatest()) scrollToLatest(message);
+                start = end;
+            }
+
+            await typePlainText(text.slice(start));
+            bubble.classList.remove("is-typing");
+            renderAssistantText(bubble, text);
+        }
+
         function addMessage(text, role, extraClass = "") {
             const message = document.createElement("div");
             message.className = `message ${role} ${extraClass}`.trim();
@@ -835,17 +881,9 @@
             }, delay));
         });
         input.addEventListener("blur", () => setTimeout(updateViewport, 100));
-        messages.addEventListener("touchstart", () => {
-            if (mobileLayout.matches && document.activeElement === input && messages.scrollHeight <= messages.clientHeight) {
-                input.blur();
-            }
+        messages.addEventListener("pointerdown", () => {
+            if (mobileLayout.matches && document.activeElement === input) input.blur();
         }, { passive: true });
-
-        send.addEventListener("pointerdown", (event) => {
-            if (mobileLayout.matches && document.activeElement === input) {
-                event.preventDefault();
-            }
-        });
 
         input.addEventListener("keydown", (event) => {
             if (!mobileLayout.matches && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
@@ -860,6 +898,10 @@
             if (!text || send.disabled) return;
 
             cancelDictation();
+            if (mobileLayout.matches) {
+                input.blur();
+                setTimeout(updateViewport, 100);
+            }
             showConversation();
             addMessage(text, "user");
             input.value = "";
@@ -881,8 +923,12 @@
                 const answer = documentResponse.getElementById("ai-response");
                 if (!answer || !answer.textContent.trim()) throw new Error("Сервер не вернул ответ. Попробуйте ещё раз.");
                 followAnswer = isNearLatest();
-                renderAssistantText(bubble, answer.textContent);
                 message.classList.remove("status");
+                if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                    renderAssistantText(bubble, answer.textContent);
+                } else {
+                    await typeAssistantText(bubble, message, answer.textContent);
+                }
                 turns.push({ question: text, answer: answer.textContent });
                 saveHistory();
             } catch (error) {

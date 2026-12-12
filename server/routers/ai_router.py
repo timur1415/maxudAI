@@ -1,15 +1,12 @@
-
 import logging
 from typing import Literal
 
 from fastapi import APIRouter, Request
-from fastapi.exceptions import HTTPException
 from fastapi.params import Form
 from fastapi.responses import HTMLResponse
-from openai import APITimeoutError, AsyncOpenAI
-from pydantic import BaseModel, TypeAdapter, ValidationError
+from openai import AsyncOpenAI
+from pydantic import BaseModel, TypeAdapter
 from starlette.templating import Jinja2Templates
-
 from config.config import OPENAI_BASE_URL, OPENAI_TOKEN
 
 templates = Jinja2Templates(directory="templates")
@@ -52,46 +49,37 @@ async def index(request: Request):
 
 @router.post("/api/chat", response_class=HTMLResponse)
 async def chat(request: Request, question: str = Form(...), history: str = Form("[]")):
-    try:
-        previous = history_adapter.validate_json(history)
-    except ValidationError:
-        raise HTTPException(status_code=400, detail="Invalid chat history") from None
-    if len(previous) > HISTORY_LIMIT:
-        raise HTTPException(status_code=400, detail="Chat history is too long")
+    previous = history_adapter.validate_json(history)
+
+    messages = [
+        {"role": "system", "content": SYSTEM_PROMPT},
+    ]
+
+    # Добавляем предыдущие сообщения в историю, ограничивая их HISTORY_LIMIT
+    for message in previous[-HISTORY_LIMIT:]:
+        print(message)
+        messages.append(message.model_dump())
+
+    messages.append({
+        "role": "user",
+        "content": question,
+    })
 
     async with AsyncOpenAI(
-        base_url=OPENAI_BASE_URL,
-        api_key=OPENAI_TOKEN,
+    base_url=OPENAI_BASE_URL,
+    api_key=OPENAI_TOKEN,
     ) as client:
-        try:
-            response = await client.chat.completions.create(
-                model="meta/muse-ember-1.1:free",
-                messages=[
-                    {"role": "system", "content": SYSTEM_PROMPT},
-                    *[message.model_dump() for message in previous[-(HISTORY_LIMIT - 2):]],
-                    {"role": "user", "content": question},
-                ],
-                max_tokens=2000,
-                extra_body={"reasoning": {"effort": "low"}},
-            )
-        except APITimeoutError as exc:
-            logger.warning("Model API request timed out: %s", exc)
-            raise HTTPException(status_code=504, detail="Model API request timed out") from exc
-
-    answer = response.choices[0].message.content
-    if not answer or not answer.strip():
-        usage = response.usage
-        token_details = usage.completion_tokens_details if usage else None
-        logger.warning(
-            "Model returned an empty response: finish_reason=%s, completion_tokens=%s, reasoning_tokens=%s",
-            response.choices[0].finish_reason,
-            usage.completion_tokens if usage else None,
-            token_details.reasoning_tokens if token_details else None,
+        response = await client.chat.completions.create(
+            model="deepseek/deepseek-v4.1-flash-1017",
+            messages=messages,
+            extra_body={"reasoning": {"enabled": True}},
         )
-        raise HTTPException(status_code=502, detail="Model returned an empty response")
+
+
+    assistant_message = response.choices[0].message
 
     return templates.TemplateResponse(
         request=request,
         name="chat.html",
-        context={"response": answer},
+        context={"response": assistant_message.content},
     )
