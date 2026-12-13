@@ -134,6 +134,22 @@
             padding: 8px 0 max(20px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
             background: var(--page);
         }
+        .photo-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-height: 38px;
+            margin-bottom: 9px;
+            padding: 0 13px;
+            border: 1px solid #a4e5ff66;
+            border-radius: 11px;
+            background: #102a47;
+            color: var(--accent-light);
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .photo-link:hover { background: #173b60; border-color: var(--accent-light); }
         .is-empty .composer { position: static; padding: 0; background: transparent; }
         form {
             display: flex;
@@ -412,6 +428,10 @@
         <h1 id="welcome">Что обсудим?</h1>
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
         <div class="composer">
+            <a class="photo-link" href="/ai_photo" aria-label="Открыть генератор изображений">
+                <span aria-hidden="true">🎨</span>
+                Генерация фото
+            </a>
             <p class="voice-status" id="voice-status" role="status"></p>
             <form id="chat-form" action="/api/chat" method="post">
                 <textarea id="message" name="question" rows="1" placeholder="Напишите сообщение…" aria-label="Сообщение" required></textarea>

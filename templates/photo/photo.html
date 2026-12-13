@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MaxudAI — генерация фото</title>
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: system-ui, sans-serif;
+            color: #eff7ff;
+            background: #060910;
+        }
+        * { box-sizing: border-box; }
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: 24px;
+            background: linear-gradient(180deg, #11355c, #060910 55%);
+        }
+        main { width: min(100%, 720px); margin: 0 auto; }
+        a { display: inline-block; margin-bottom: 28px; color: #a4e5ff; }
+        h1 { margin-top: 0; }
+        form { display: flex; gap: 10px; }
+        .error {
+            margin: 0 0 16px;
+            padding: 12px 14px;
+            border: 1px solid #ff887766;
+            border-radius: 10px;
+            color: #ffd0c7;
+            background: #3a1f1f;
+        }
+        textarea {
+            flex: 1;
+            min-height: 96px;
+            padding: 14px;
+            resize: vertical;
+            border: 1px solid #304560;
+            border-radius: 12px;
+            color: inherit;
+            background: #101b2a;
+            font: inherit;
+        }
+        button {
+            align-self: flex-end;
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 10px;
+            background: #308dff;
+            color: #061326;
+            font: inherit;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        img { display: block; width: 100%; margin-top: 24px; border-radius: 14px; }
+        @media (max-width: 520px) {
+            form { flex-direction: column; }
+            button { align-self: stretch; }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <a href="/">← Вернуться в чат</a>
+        <h1>Генерация фото</h1>
+        {% if error %}
+        <p class="error" role="alert">{{ error }}</p>
+        {% endif %}
+        <form action="/create_ai_photo" method="post">
+            <textarea name="prompt" placeholder="Опишите изображение…" required autofocus>{{ prompt or "" }}</textarea>
+            <button type="submit">Сгенерировать</button>
+        </form>
+        {% if photo %}
+        <img src="{{ photo }}" alt="Сгенерированное изображение">
+        {% endif %}
+    </main>
+</body>
+</html>
