@@ -2,77 +2,382 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MaxudAI — генерация фото</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#060910">
+    <title>Генерация изображений — MaxudAI</title>
+    <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
+    {% include 'assets/chat-fonts.html' %}
     <style>
         :root {
             color-scheme: dark;
-            font-family: system-ui, sans-serif;
+            font-family: "Golos Text", system-ui, sans-serif;
             color: #eff7ff;
             background: #060910;
+            --muted: #afc3da;
+            --accent: #308dff;
+            --accent-light: #a4e5ff;
+            --line: #304560;
+            --panel: #0e1826;
         }
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
         body {
-            min-height: 100vh;
             margin: 0;
-            padding: 24px;
-            background: linear-gradient(180deg, #11355c, #060910 55%);
+            min-height: 100dvh;
+            background:
+                radial-gradient(ellipse 75% 290px at 50% 0, #9adfff44, transparent),
+                linear-gradient(#1b4f84 0, #0d2441 190px, #060910 520px);
         }
-        main { width: min(100%, 720px); margin: 0 auto; }
-        a { display: inline-block; margin-bottom: 28px; color: #a4e5ff; }
-        h1 { margin-top: 0; }
-        form { display: flex; gap: 10px; }
-        .error {
-            margin: 0 0 16px;
-            padding: 12px 14px;
-            border: 1px solid #ff887766;
-            border-radius: 10px;
-            color: #ffd0c7;
-            background: #3a1f1f;
+        button, textarea { font: inherit; }
+        a, button, textarea { -webkit-tap-highlight-color: transparent; }
+        a:focus-visible, button:focus-visible, textarea:focus-visible {
+            outline: 2px solid var(--accent-light);
+            outline-offset: 3px;
         }
-        textarea {
-            flex: 1;
-            min-height: 96px;
-            padding: 14px;
-            resize: vertical;
-            border: 1px solid #304560;
-            border-radius: 12px;
+        .shell {
+            width: min(1120px, 100%);
+            margin-inline: auto;
+            padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-block: max(14px, env(safe-area-inset-top), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))) 14px;
+            border-bottom: 1px solid #a4e5ff26;
+        }
+        .brand { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 720; letter-spacing: -.04em; }
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            background: url("data:image/webp;base64,{% include 'assets/maxudai-logo.webp.b64' %}") 52% 41% / 390% auto no-repeat;
+            filter: grayscale(1) contrast(3);
+            mix-blend-mode: screen;
+        }
+        .back, .action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: #10233a;
             color: inherit;
-            background: #101b2a;
-            font: inherit;
-        }
-        button {
-            align-self: flex-end;
-            padding: 12px 18px;
-            border: 0;
-            border-radius: 10px;
-            background: #308dff;
-            color: #061326;
-            font: inherit;
+            text-decoration: none;
             font-weight: 600;
-            cursor: pointer;
+            font-size: 14px;
         }
-        img { display: block; width: 100%; margin-top: 24px; border-radius: 14px; }
-        @media (max-width: 520px) {
-            form { flex-direction: column; }
-            button { align-self: stretch; }
+        .back:hover, .action:hover { background: #173557; }
+        main { padding-block: clamp(32px, 6vw, 78px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
+        h1 {
+            margin: 0 0 12px;
+            font: 500 clamp(26px, 4.6vw, 57px)/1.16 "Unbounded", system-ui, sans-serif;
+            letter-spacing: -.055em;
+            text-wrap: balance;
+        }
+        .intro { margin: 0 0 30px; color: #e0efff; line-height: 1.55; }
+        .studio { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
+        .panel {
+            min-width: 0;
+            margin: 0;
+            padding: clamp(14px, 2vw, 23px);
+            border: 1px solid var(--line);
+            border-radius: 21px;
+            background: var(--panel);
+            box-shadow: 0 18px 45px #0003;
+        }
+        .prompt-label { display: block; margin-bottom: 10px; font-weight: 650; }
+        textarea {
+            display: block;
+            resize: vertical;
+            width: 100%;
+            min-height: 162px;
+            padding: 13px;
+            border: 1px solid #35516f;
+            border-radius: 13px;
+            color: inherit;
+            background: #081220;
+            font-size: 16px;
+            line-height: 1.5;
+        }
+        textarea::placeholder { color: #91a8c0; }
+        .form-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+        button { cursor: pointer; }
+        .generate {
+            flex: 1 1 154px;
+            min-height: 46px;
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 11px;
+            background: var(--accent);
+            color: #061326;
+            font-weight: 720;
+        }
+        .generate:hover:not(:disabled) { background: #68afff; }
+        .generate:disabled { cursor: wait; opacity: .7; }
+        .example {
+            flex: 0 0 auto;
+            padding-inline: 9px;
+            border-color: transparent;
+            background: transparent;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .status, .error { margin: 12px 0 0; line-height: 1.45; font-size: 14px; }
+        .status:empty, .error:empty { margin: 0; }
+        .status { color: var(--muted); }
+        .error { color: #ffbaaa; }
+        .preview { margin: 0; }
+        .preview-photo {
+            display: block;
+            width: 100%;
+            height: auto;
+            max-height: min(65vh, 640px);
+            border-radius: 13px;
+            background: #081220;
+            object-fit: contain;
+        }
+        .sample-photo { aspect-ratio: 4 / 3; object-fit: cover; }
+        .preview-caption {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+        .save-photo { color: var(--accent-light); }
+        .full-photo { color: var(--muted); padding-inline: 8px; border-color: transparent; background: transparent; }
+        #result { scroll-margin-block: 14px; }
+        @media (max-width: 760px) {
+            .studio { grid-template-columns: 1fr; gap: 14px; }
+            main { padding-top: 25px; }
+            .intro { margin-bottom: 19px; font-size: 15px; }
+            textarea { min-height: 108px; }
+            .panel { border-radius: 17px; }
+        }
+        @media (max-width: 380px) {
+            .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+            .generate { flex-basis: 152px; }
+            .action { padding-inline: 10px; }
         }
     </style>
 </head>
 <body>
-    <main>
-        <a href="/">← Вернуться в чат</a>
-        <h1>Генерация фото</h1>
-        {% if error %}
-        <p class="error" role="alert">{{ error }}</p>
-        {% endif %}
-        <form action="/create_ai_photo" method="post">
-            <textarea name="prompt" placeholder="Опишите изображение…" required autofocus>{{ prompt or "" }}</textarea>
-            <button type="submit">Сгенерировать</button>
-        </form>
-        {% if photo %}
-        <img src="{{ photo }}" alt="Сгенерированное изображение">
-        {% endif %}
+    <header class="shell">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span>MaxudAI</div>
+        <a class="back" href="/"><span aria-hidden="true">←</span> Чат</a>
+    </header>
+    <main class="shell">
+        <h1>Создай изображение</h1>
+        <p class="intro">Опиши сцену, стиль и свет.</p>
+        <div class="studio">
+            <form class="panel" id="photo-form" action="/create_ai_photo" method="post">
+                <label class="prompt-label" for="prompt">Описание</label>
+                <textarea id="prompt" name="prompt" placeholder="Например, голубая луна над горным озером…" required>{{ prompt or "" }}</textarea>
+                <div class="form-actions">
+                    <button class="generate" id="generate" type="submit">Сгенерировать</button>
+                    <button class="action example" id="use-example" type="button" hidden>Вставить пример</button>
+                </div>
+                <p class="status" id="generation-status" role="status"></p>
+                <p class="error" id="generation-error" role="alert">{{ error }}</p>
+            </form>
+            <section id="result" class="panel" aria-label="Предпросмотр изображения">
+                <figure class="preview" id="sample-preview" {% if photo %}hidden{% endif %}>
+                    <img class="preview-photo sample-photo" width="900" height="675" src="data:image/webp;base64,{% include 'assets/photo-sample.webp.b64' %}" alt="Голубая луна над горным озером">
+                    <figcaption class="preview-caption">Пример изображения</figcaption>
+                </figure>
+                <figure class="preview" id="generated-preview" {% if not photo %}hidden{% endif %}>
+                    <img class="preview-photo" id="generated-photo" {% if photo %}src="{{ photo }}"{% endif %} alt="Сгенерированное изображение">
+                    <figcaption class="preview-caption">
+                        <a class="action save-photo" id="save-photo" href="{{ photo or '#' }}" download="maxudai.png"><span aria-hidden="true">↓</span> Сохранить фото</a>
+                        <a class="action full-photo" id="full-photo" href="{{ photo or '#' }}" target="_blank" rel="noopener">Открыть фото</a>
+                    </figcaption>
+                </figure>
+                <p class="status" id="save-status" role="status"></p>
+            </section>
+        </div>
     </main>
+    <script>
+        const form = document.getElementById("photo-form");
+        const promptInput = document.getElementById("prompt");
+        const submit = document.getElementById("generate");
+        const useExample = document.getElementById("use-example");
+        const generationStatus = document.getElementById("generation-status");
+        const errorOutput = document.getElementById("generation-error");
+        const result = document.getElementById("result");
+        const sample = document.getElementById("sample-preview");
+        const generated = document.getElementById("generated-preview");
+        const photo = document.getElementById("generated-photo");
+        const save = document.getElementById("save-photo");
+        const original = document.getElementById("full-photo");
+        const saveStatus = document.getElementById("save-status");
+        const compact = window.matchMedia("(max-width: 760px)");
+        let shareFile;
+        let downloadUrl;
+
+        function initTelegram() {
+            const telegram = window.Telegram?.WebApp;
+            if (!telegram?.initData) return;
+            telegram.ready();
+            telegram.expand();
+            try {
+                telegram.setHeaderColor?.("#060910");
+                telegram.setBackgroundColor?.("#060910");
+            } catch {
+                // Older clients may only support theme colors.
+            }
+        }
+
+        if (window.Telegram?.WebApp) {
+            initTelegram();
+        } else {
+            document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
+        }
+
+        function imageFormat(bytes) {
+            if (bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return ["jpeg", "jpg"];
+            if (bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71) return ["png", "png"];
+            const head = String.fromCharCode(...bytes);
+            if (head.startsWith("RIFF") && head.slice(8, 12) === "WEBP") return ["webp", "webp"];
+            if (head.startsWith("GIF8")) return ["gif", "gif"];
+            if (head.slice(4, 12) === "ftypavif") return ["avif", "avif"];
+            return null;
+        }
+
+        async function prepareSaveFile(src) {
+            try {
+                const response = await fetch(src, { cache: "force-cache" });
+                if (!response.ok) return;
+                const blob = await response.blob();
+                const format = imageFormat(new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
+                if (!format || photo.src !== src) return;
+                const [mime, extension] = format;
+                shareFile = new File([blob], `maxudai.${extension}`, { type: `image/${mime}` });
+                downloadUrl = URL.createObjectURL(shareFile);
+                save.href = downloadUrl;
+                save.download = shareFile.name;
+            } catch {
+                // The original file is still available through its link.
+            }
+        }
+
+        function showPhoto(src) {
+            if (downloadUrl) URL.revokeObjectURL(downloadUrl);
+            downloadUrl = undefined;
+            shareFile = undefined;
+            saveStatus.textContent = "";
+            photo.src = src;
+            original.href = src;
+            save.href = src;
+            save.download = "maxudai.png";
+            sample.hidden = true;
+            generated.hidden = false;
+            prepareSaveFile(photo.src);
+        }
+
+        if (photo.hasAttribute("src")) showPhoto(photo.src);
+
+        save.addEventListener("click", async (event) => {
+            saveStatus.textContent = "";
+            const files = shareFile ? [shareFile] : [];
+            if (compact.matches && typeof navigator.share === "function" && files.length && navigator.canShare?.({ files })) {
+                event.preventDefault();
+                try {
+                    await navigator.share({ files });
+                } catch (error) {
+                    if (error.name !== "AbortError") {
+                        saveStatus.textContent = "Открой фото и выбери сохранение в меню браузера.";
+                    }
+                }
+                return;
+            }
+
+            const telegram = window.Telegram?.WebApp;
+            if (telegram?.initData && telegram.isVersionAtLeast?.("8.0") && telegram.downloadFile && original.protocol === "https:") {
+                try {
+                    telegram.downloadFile({ url: original.href, file_name: save.download });
+                    event.preventDefault();
+                } catch {
+                    // Let the browser download the file.
+                }
+            }
+            if (telegram?.initData) {
+                saveStatus.textContent = "Если фото не появилось в галерее, открой его и сохрани из меню браузера.";
+            }
+        });
+
+        original.addEventListener("click", (event) => {
+            const telegram = window.Telegram?.WebApp;
+            if (!telegram?.initData || !telegram.openLink) return;
+            try {
+                telegram.openLink(original.href, { try_instant_view: false });
+                event.preventDefault();
+            } catch {
+                // Let the browser open the link.
+            }
+        });
+
+        function updateExample() {
+            useExample.hidden = Boolean(promptInput.value.trim());
+        }
+
+        updateExample();
+        promptInput.addEventListener("input", updateExample);
+        useExample.addEventListener("click", () => {
+            promptInput.value = "Голубая луна над тихим горным озером. Туман у воды, холодный свет, реалистичная ночная фотография.";
+            updateExample();
+            promptInput.focus();
+        });
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const prompt = promptInput.value.trim();
+            if (!prompt || submit.disabled) return;
+
+            submit.disabled = true;
+            submit.textContent = "Создаю изображение…";
+            generationStatus.textContent = "Это может занять до двух минут.";
+            errorOutput.textContent = "";
+            result.setAttribute("aria-busy", "true");
+            if (compact.matches) promptInput.blur();
+
+            try {
+                const body = new FormData(form);
+                body.set("prompt", prompt);
+                const response = await fetch(form.action, { method: "POST", body });
+                if (!response.ok) throw new Error("Генерация временно недоступна. Попробуй ещё раз.");
+                const html = await response.text();
+                const page = new DOMParser().parseFromString(html, "text/html");
+                const serverError = page.getElementById("generation-error")?.textContent.trim();
+                if (serverError) throw new Error(serverError);
+
+                const source = page.getElementById("generated-photo")?.getAttribute("src");
+                if (!source) throw new Error("Сервер не вернул изображение. Попробуй ещё раз.");
+                const url = new URL(source, location.href);
+                if (url.origin !== location.origin) throw new Error("Не удалось открыть изображение.");
+
+                const image = new Image();
+                image.src = url.href;
+                await image.decode();
+                showPhoto(url.href);
+                if (compact.matches) result.scrollIntoView({ block: "start" });
+            } catch (error) {
+                errorOutput.textContent = error instanceof TypeError
+                    ? "Проверь соединение и попробуй ещё раз."
+                    : error.message;
+            } finally {
+                generationStatus.textContent = "";
+                submit.disabled = false;
+                submit.textContent = "Сгенерировать";
+                result.removeAttribute("aria-busy");
+            }
+        });
+    </script>
 </body>
 </html>

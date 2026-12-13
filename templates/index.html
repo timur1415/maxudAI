@@ -150,6 +150,14 @@
             text-decoration: none;
         }
         .photo-link:hover { background: #173b60; border-color: var(--accent-light); }
+        .photo-link:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+        .photo-link-icon {
+            width: 15px;
+            height: 13px;
+            border: 1px solid currentColor;
+            border-radius: 3px;
+            background: linear-gradient(140deg, transparent 53%, currentColor 54% 60%, transparent 61%) bottom / 80% 75% no-repeat;
+        }
         .is-empty .composer { position: static; padding: 0; background: transparent; }
         form {
             display: flex;
@@ -429,8 +437,8 @@
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
         <div class="composer">
             <a class="photo-link" href="/ai_photo" aria-label="Открыть генератор изображений">
-                <span aria-hidden="true">🎨</span>
-                Генерация фото
+                <span class="photo-link-icon" aria-hidden="true"></span>
+                Создать изображение
             </a>
             <p class="voice-status" id="voice-status" role="status"></p>
             <form id="chat-form" action="/api/chat" method="post">
