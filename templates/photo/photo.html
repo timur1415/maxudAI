@@ -369,11 +369,14 @@
             try {
                 telegram.setHeaderColor?.("#060910");
                 telegram.setBackgroundColor?.("#060910");
+                telegram.disableVerticalSwipes?.();
+                if (/android|iphone|ipad|ipod/i.test(navigator.userAgent)) telegram.requestFullscreen?.();
             } catch {
                 // Older clients may only support theme colors.
             }
             telegram.onEvent?.("viewportChanged", updateViewport);
             telegram.onEvent?.("safeAreaChanged", updateViewport);
+            telegram.onEvent?.("fullscreenChanged", updateViewport);
             updateViewport();
         }
 
