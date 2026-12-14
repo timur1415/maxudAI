@@ -2,15 +2,12 @@ import base64
 import logging
 from pathlib import Path
 from uuid import uuid4
-from fastapi import File, UploadFile
-
 import httpx
-
-from config.config import OPENAI_PHOTO_URL, OPENAI_TOKEN
-
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, File, Request, UploadFile
 from fastapi.params import Form
 from starlette.templating import Jinja2Templates
+
+from config.config import OPENAI_PHOTO_URL, OPENAI_TOKEN
 
 templates = Jinja2Templates(directory="templates")
 static_directory = Path("static")
@@ -18,6 +15,11 @@ static_directory.mkdir(parents=True, exist_ok=True)
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+MAX_IMAGES = 4
+MAX_IMAGE_MB = 10
+MAX_TOTAL_IMAGE_MB = 20
+MB = 1024 * 1024
+IMAGE_TYPES = {"image/jpeg", "image/png", "image/webp"}
 
 
 def photo_page(request: Request, *, prompt: str = "", photo: str = "", error: str = ""):
@@ -29,6 +31,9 @@ def photo_page(request: Request, *, prompt: str = "", photo: str = "", error: st
             "prompt": prompt,
             "photo": photo,
             "error": error,
+            "max_images": MAX_IMAGES,
+            "max_image_mb": MAX_IMAGE_MB,
+            "max_total_image_mb": MAX_TOTAL_IMAGE_MB,
         },
     )
 
@@ -39,22 +44,42 @@ async def ai_photo(request: Request):
 
 
 @router.post("/create_ai_photo")
-async def create_ai_photo(request: Request, prompt: str = Form(...), image: UploadFile | None = File(None)):
+async def create_ai_photo(
+    request: Request,
+    prompt: str = Form(...),
+    image: list[UploadFile] | None = File(None),
+):
     payload = {
         "model": "black-forest-labs/flux-3-image-klein",
         "prompt": prompt,
         "response_format": "url",
     }
 
-    if image and image.filename:
-        data = await image.read()
+    uploads = [upload for upload in (image or []) if upload.filename]
+    if len(uploads) > MAX_IMAGES:
+        return photo_page(request, prompt=prompt, error=f"К одному сообщению можно приложить до {MAX_IMAGES} фото.")
+
+    references = []
+    remaining = MAX_TOTAL_IMAGE_MB * MB
+    for upload in uploads:
+        if upload.content_type not in IMAGE_TYPES:
+            return photo_page(request, prompt=prompt, error="Выбери фото в формате JPG, PNG или WebP.")
+        data = await upload.read(min(MAX_IMAGE_MB * MB, remaining) + 1)
+        if not data:
+            return photo_page(request, prompt=prompt, error="Одно из выбранных фото пустое.")
+        if len(data) > remaining:
+            return photo_page(request, prompt=prompt, error=f"Общий размер фото должен быть до {MAX_TOTAL_IMAGE_MB} МБ.")
+        if len(data) > MAX_IMAGE_MB * MB:
+            return photo_page(request, prompt=prompt, error=f"Размер одного фото должен быть до {MAX_IMAGE_MB} МБ.")
+        remaining -= len(data)
         encoded = base64.b64encode(data).decode()
-        payload["input_references"] = [{
+        references.append({
             "type": "image_url",
-            "image_url": {
-                "url": f"data:{image.content_type};base64,{encoded}",
-            },
-        }]
+            "image_url": {"url": f"data:{upload.content_type};base64,{encoded}"},
+        })
+    if references:
+        payload["input_references"] = references
+
     async with httpx.AsyncClient(timeout=120, follow_redirects=True) as client:
         try:
             response = await client.post(

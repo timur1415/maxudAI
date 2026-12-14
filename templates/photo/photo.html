@@ -121,7 +121,10 @@
         .user-content { padding: 10px 12px; border: 1px solid #304560; border-radius: 16px 16px 4px 16px; background: #172e4c; }
         .message-text { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
         .user-content .message-text:not(:first-child) { margin-top: 8px; }
+        .sent-photos { display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sent-photos > :only-child { grid-column: 1 / -1; }
         .sent-photo { display: block; width: 100%; max-height: 270px; border-radius: 10px; object-fit: contain; }
+        .sent-photo:not(:only-child) { aspect-ratio: 1; background: #081220; }
         .response-text { margin: 0; color: var(--muted); line-height: 1.5; }
         .response-text.error { color: #ffbaaa; }
         .photo-result { width: min(470px, 78vw); max-width: 100%; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
@@ -151,15 +154,44 @@
         .send { min-width: 44px; padding: 0; font-size: 22px; }
         .draft {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 9px;
-            padding: 6px 6px 6px 8px;
-            margin: 0 0 7px;
-            border-radius: 12px;
-            background: #10233a;
+            gap: 8px;
+            margin: 0 0 8px;
         }
-        .draft img { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; object-fit: cover; }
-        .draft-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+        .draft-item { position: relative; }
+        .draft-item img {
+            display: block;
+            width: clamp(52px, 15vw, 76px);
+            aspect-ratio: 1;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            object-fit: cover;
+        }
+        .remove-image {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 36px;
+            height: 36px;
+            display: grid;
+            place-items: start end;
+            padding: 2px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #eff7ff;
+        }
+        .remove-image span {
+            display: grid;
+            place-items: center;
+            width: 21px;
+            height: 21px;
+            border-radius: 50%;
+            background: #060910df;
+            line-height: 1;
+        }
+        #attach:disabled { cursor: default; }
         .status { margin: 7px 3px 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
         .status:empty { margin: 0; }
         dialog {
@@ -247,19 +279,16 @@
 
         <div class="composer">
             <p class="status" id="attachment-status" role="status"></p>
-            <form class="compose-panel" id="photo-form" action="/create_ai_photo" method="post" enctype="multipart/form-data">
-                <div class="draft" id="draft" hidden>
-                    <img id="draft-image" alt="Фото для отправки">
-                    <span class="draft-name" id="draft-name"></span>
-                    <button class="icon-button" id="remove-image" type="button" aria-label="Удалить вложение">×</button>
-                </div>
+            <form class="compose-panel" id="photo-form" action="/create_ai_photo" method="post" enctype="multipart/form-data"
+                  data-max-images="{{ max_images }}" data-max-image-mb="{{ max_image_mb }}" data-max-total-mb="{{ max_total_image_mb }}">
+                <div class="draft" id="draft" aria-label="Фото для отправки" hidden></div>
                 <div class="compose-row">
                     <button class="icon-button" id="attach" type="button" aria-label="Прикрепить фото" hidden>+</button>
                     <label class="sr-only" for="prompt">Описание</label>
                     <textarea id="prompt" name="prompt" rows="1" placeholder="Опиши изображение…" required>{{ prompt or "" }}</textarea>
                     <button class="primary send" id="generate" type="submit" aria-label="Сгенерировать"><span aria-hidden="true">↑</span></button>
                 </div>
-                <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Выбрать фото">
+                <input id="image" type="file" name="image" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Выбрать фото">
             </form>
         </div>
     </main>
@@ -270,7 +299,7 @@
             <form method="dialog"><button class="icon-button" aria-label="Закрыть">×</button></form>
         </div>
         <div class="pick-area" id="pick-area">
-            <p>Одно фото к сообщению · до 10 МБ</p>
+            <p>До {{ max_images }} фото · {{ max_image_mb }} МБ каждое · {{ max_total_image_mb }} МБ всего</p>
             <button class="primary" id="choose-photo" type="button">Выбрать фото</button>
         </div>
     </dialog>
@@ -291,10 +320,7 @@
         const promptInput = document.getElementById("prompt");
         const imageInput = document.getElementById("image");
         const attach = document.getElementById("attach");
-        const removeImage = document.getElementById("remove-image");
         const draft = document.getElementById("draft");
-        const draftImage = document.getElementById("draft-image");
-        const draftName = document.getElementById("draft-name");
         const attachmentStatus = document.getElementById("attachment-status");
         const picker = document.getElementById("picker");
         const submit = document.getElementById("generate");
@@ -305,7 +331,11 @@
         const resultTemplate = document.getElementById("result-template");
         const compact = window.matchMedia("(max-width: 760px)");
         const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
-        let selected;
+        const maxImages = Number(form.dataset.maxImages);
+        const maxImageMB = Number(form.dataset.maxImageMb);
+        const maxTotalMB = Number(form.dataset.maxTotalMb);
+        const MB = 1024 * 1024;
+        const attachments = [];
         let preparing = false;
         let generating = false;
 
@@ -362,23 +392,49 @@
         }
 
         function setBusy() {
-            attach.disabled = removeImage.disabled = submit.disabled = preparing || generating;
+            const busy = preparing || generating;
+            attach.disabled = busy || attachments.length >= maxImages;
+            submit.disabled = busy;
+            for (const button of draft.querySelectorAll("button")) button.disabled = busy;
             promptInput.readOnly = generating;
         }
 
-        function setAttachment(file) {
+        function renderDraft() {
             const followLatest = atBottom();
-            if (selected) URL.revokeObjectURL(selected.url);
-            selected = file ? { file, url: URL.createObjectURL(file) } : undefined;
-            draft.hidden = !selected;
-            if (selected) {
-                draftImage.src = selected.url;
-                draftName.textContent = file.name;
-            } else {
-                draftImage.removeAttribute("src");
-                draftName.textContent = "";
+            draft.replaceChildren();
+            draft.hidden = !attachments.length;
+            for (const [index, attachment] of attachments.entries()) {
+                const item = document.createElement("div");
+                item.className = "draft-item";
+                const image = new Image();
+                image.src = attachment.url;
+                image.alt = `Фото для отправки ${index + 1}`;
+                const button = document.createElement("button");
+                button.className = "remove-image";
+                button.type = "button";
+                button.setAttribute("aria-label", `Удалить фото ${index + 1}`);
+                const mark = document.createElement("span");
+                mark.setAttribute("aria-hidden", "true");
+                mark.textContent = "×";
+                button.append(mark);
+                button.addEventListener("click", () => {
+                    URL.revokeObjectURL(attachment.url);
+                    attachments.splice(index, 1);
+                    attachmentStatus.textContent = "";
+                    renderDraft();
+                    attach.focus();
+                });
+                item.append(image, button);
+                draft.append(item);
             }
+            setBusy();
             if (followLatest) scrollToLatest();
+        }
+
+        function clearDraft() {
+            for (const attachment of attachments) URL.revokeObjectURL(attachment.url);
+            attachments.length = 0;
+            renderDraft();
         }
 
         async function prepareAttachment(original) {
@@ -414,18 +470,17 @@
             else imageInput.click();
         });
         document.getElementById("choose-photo").addEventListener("click", () => imageInput.click());
-        removeImage.addEventListener("click", () => {
-            setAttachment();
-            attachmentStatus.textContent = "";
-            attach.focus();
-        });
         imageInput.addEventListener("change", async () => {
-            const file = imageInput.files[0];
+            const files = Array.from(imageInput.files);
             imageInput.value = "";
-            if (!file) return;
+            if (!files.length) return;
             if (picker.open) picker.close();
-            if (file.size > 10 * 1024 * 1024) {
-                attachmentStatus.textContent = "Выбери фото размером до 10 МБ.";
+            if (attachments.length + files.length > maxImages) {
+                attachmentStatus.textContent = `К одному сообщению можно приложить до ${maxImages} фото.`;
+                return;
+            }
+            if (files.some((file) => file.size > maxImageMB * MB)) {
+                attachmentStatus.textContent = `Выбери фото размером до ${maxImageMB} МБ каждое.`;
                 return;
             }
 
@@ -433,10 +488,23 @@
             setBusy();
             attachmentStatus.textContent = "Подготавливаю фото…";
             try {
-                setAttachment(await prepareAttachment(file));
+                const prepared = [];
+                for (const file of files) prepared.push(await prepareAttachment(file));
+                if (prepared.some((file) => file.size > maxImageMB * MB)) {
+                    attachmentStatus.textContent = `Выбери фото размером до ${maxImageMB} МБ каждое.`;
+                    return;
+                }
+                const total = [...attachments.map(({ file }) => file), ...prepared]
+                    .reduce((size, file) => size + file.size, 0);
+                if (total > maxTotalMB * MB) {
+                    attachmentStatus.textContent = `Общий размер фото должен быть до ${maxTotalMB} МБ.`;
+                    return;
+                }
+                for (const file of prepared) attachments.push({ file, url: URL.createObjectURL(file) });
+                renderDraft();
                 attachmentStatus.textContent = "";
             } catch {
-                attachmentStatus.textContent = "Не удалось открыть фото. Попробуй JPG, PNG или WebP.";
+                attachmentStatus.textContent = "Не удалось открыть выбранное фото. Попробуй JPG, PNG или WebP.";
             } finally {
                 preparing = false;
                 setBusy();
@@ -454,17 +522,22 @@
             return turn;
         }
 
-        function addUserTurn(prompt, file) {
+        function addUserTurn(prompt, files) {
             const turn = newTurn("Вы", true);
             const content = document.createElement("div");
             content.className = "user-content";
-            if (file) {
+            if (files.length) {
                 turn.classList.add("has-photo");
-                const image = new Image();
-                image.className = "sent-photo";
-                image.alt = "Отправленное фото";
-                image.src = URL.createObjectURL(file);
-                content.append(image);
+                const gallery = document.createElement("div");
+                gallery.className = "sent-photos";
+                for (const [index, file] of files.entries()) {
+                    const image = new Image();
+                    image.className = "sent-photo";
+                    image.alt = `Отправленное фото ${index + 1}`;
+                    image.src = URL.createObjectURL(file);
+                    gallery.append(image);
+                }
+                content.append(gallery);
             }
             const text = document.createElement("p");
             text.className = "message-text";
@@ -578,19 +651,19 @@
             attachmentStatus.textContent = "";
             if (compact.matches) promptInput.blur();
             welcome.hidden = true;
-            const file = selected?.file;
-            addUserTurn(prompt, file);
+            const files = attachments.map(({ file }) => file);
+            addUserTurn(prompt, files);
             const assistant = newTurn("MaxudAI");
             const pending = document.createElement("p");
             pending.className = "response-text";
-            pending.textContent = file ? "Редактирую фото…" : "Создаю изображение…";
+            pending.textContent = files.length ? "Редактирую фото…" : "Создаю изображение…";
             assistant.append(pending);
             scrollToLatest();
 
             try {
                 const body = new FormData();
                 body.set("prompt", prompt);
-                if (file) body.set("image", file);
+                for (const file of files) body.append("image", file);
                 const response = await fetch(form.action, { method: "POST", body });
                 if (!response.ok) throw new Error("Генерация временно недоступна. Попробуй ещё раз.");
                 const page = new DOMParser().parseFromString(await response.text(), "text/html");
@@ -606,7 +679,7 @@
                 image.src = url.href;
                 await image.decode();
                 promptInput.value = "";
-                setAttachment();
+                clearDraft();
                 resizePrompt();
                 displayResult(pending, image);
             } catch (error) {
