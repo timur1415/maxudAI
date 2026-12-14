@@ -22,18 +22,23 @@
         * { box-sizing: border-box; }
         [hidden] { display: none !important; }
         body {
+            display: flex;
+            flex-direction: column;
             margin: 0;
-            min-height: 100dvh;
+            height: 100dvh;
+            overflow: hidden;
             background:
                 radial-gradient(ellipse 75% 290px at 50% 0, #9adfff44, transparent),
                 linear-gradient(#1b4f84 0, #0d2441 190px, #060910 520px);
         }
-        button, textarea { font: inherit; }
+        button, textarea, input { font: inherit; }
         a, button, textarea { -webkit-tap-highlight-color: transparent; }
-        a:focus-visible, button:focus-visible, textarea:focus-visible {
+        a:focus-visible, button:focus-visible, textarea:focus-visible, input:focus-visible {
             outline: 2px solid var(--accent-light);
             outline-offset: 3px;
         }
+        button { cursor: pointer; }
+        button:disabled { cursor: wait; opacity: .6; }
         .shell {
             width: min(1120px, 100%);
             margin-inline: auto;
@@ -41,8 +46,8 @@
         }
         header {
             display: flex;
-            justify-content: space-between;
             align-items: center;
+            justify-content: space-between;
             gap: 12px;
             padding-block: max(14px, env(safe-area-inset-top), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))) 14px;
             border-bottom: 1px solid #a4e5ff26;
@@ -55,195 +60,276 @@
             filter: grayscale(1) contrast(3);
             mix-blend-mode: screen;
         }
-        .back, .action {
+        .action, .icon-button, .primary {
             display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
             min-height: 44px;
-            padding: 0 14px;
+            padding: 0 13px;
             border: 1px solid var(--line);
-            border-radius: 11px;
+            border-radius: 12px;
             background: #10233a;
             color: inherit;
             text-decoration: none;
-            font-weight: 600;
             font-size: 14px;
+            font-weight: 620;
         }
-        .back:hover, .action:hover { background: #173557; }
-        main { padding-block: clamp(32px, 6vw, 78px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
-        h1 {
-            margin: 0 0 12px;
-            font: 500 clamp(26px, 4.6vw, 57px)/1.16 "Unbounded", system-ui, sans-serif;
-            letter-spacing: -.055em;
-            text-wrap: balance;
+        .action:hover, .icon-button:hover { background: #173557; }
+        .icon-button { min-width: 44px; padding: 0; font-size: 22px; line-height: 1; }
+        .primary { border-color: var(--accent); background: var(--accent); color: #061326; font-weight: 720; }
+        .primary:hover:not(:disabled) { background: #68afff; }
+        main.shell {
+            width: min(854px, 100%);
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-rows: minmax(0, 1fr) auto;
         }
-        .intro { margin: 0 0 30px; color: #e0efff; line-height: 1.55; }
-        .studio { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
-        .panel {
+        .timeline {
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            padding-block: 22px 18px;
+        }
+        .welcome {
+            min-height: 100%;
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 11px;
+            text-align: center;
+        }
+        .welcome-image {
+            display: block;
+            width: 105px;
+            height: 75px;
+            object-fit: cover;
+            object-position: center 22%;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+        }
+        h1 { margin: 0; font: 500 clamp(24px, 4vw, 42px)/1.2 "Unbounded", system-ui, sans-serif; letter-spacing: -.047em; text-wrap: balance; }
+        .welcome p { margin: 0; color: var(--muted); line-height: 1.5; }
+        .example { background: transparent; color: var(--accent-light); }
+        .messages { display: grid; gap: 22px; }
+        .turn { min-width: 0; width: fit-content; max-width: 92%; }
+        .user-turn { justify-self: end; }
+        .user-turn.has-photo { width: min(304px, 92%); }
+        .author { margin: 0 2px 6px; color: var(--muted); font-size: 12px; font-weight: 650; }
+        .user-turn .author { text-align: right; }
+        .user-content { padding: 10px 12px; border: 1px solid #304560; border-radius: 16px 16px 4px 16px; background: #172e4c; }
+        .message-text { margin: 0; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+        .user-content .message-text:not(:first-child) { margin-top: 8px; }
+        .sent-photo { display: block; width: 100%; max-height: 270px; border-radius: 10px; object-fit: contain; }
+        .response-text { margin: 0; color: var(--muted); line-height: 1.5; }
+        .response-text.error { color: #ffbaaa; }
+        .photo-result { width: min(470px, 78vw); max-width: 100%; margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+        .generated-photo { display: block; width: 100%; max-height: min(54vh, 550px); object-fit: contain; border-radius: 9px; background: #081220; }
+        .result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
+        .open-photo { color: var(--muted); background: transparent; border-color: transparent; }
+        .composer { padding: 4px 0 max(12px, env(safe-area-inset-bottom), calc(var(--tg-safe-area-inset-bottom, 0px) + var(--tg-content-safe-area-inset-bottom, 0px))); }
+        .compose-panel { border: 1px solid var(--line); border-radius: 19px; background: var(--panel); padding: 8px; }
+        .compose-panel:focus-within { border-color: #73a9d8; }
+        .compose-row { display: flex; align-items: flex-end; gap: 7px; }
+        textarea {
+            flex: 1;
             min-width: 0;
-            margin: 0;
-            padding: clamp(14px, 2vw, 23px);
+            min-height: 44px;
+            max-height: 144px;
+            padding: 10px 5px;
+            border: 0;
+            outline: 0;
+            resize: none;
+            background: transparent;
+            color: inherit;
+            font-size: 16px;
+            line-height: 24px;
+        }
+        textarea:focus-visible { outline: 0; }
+        textarea::placeholder { color: var(--muted); }
+        .send { min-width: 44px; padding: 0; font-size: 22px; }
+        .draft {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            padding: 6px 6px 6px 8px;
+            margin: 0 0 7px;
+            border-radius: 12px;
+            background: #10233a;
+        }
+        .draft img { width: 48px; height: 48px; flex: 0 0 48px; border-radius: 8px; object-fit: cover; }
+        .draft-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+        .status { margin: 7px 3px 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
+        .status:empty { margin: 0; }
+        dialog {
+            width: min(440px, calc(100% - 28px));
+            max-height: calc(100% - 28px);
+            padding: 16px;
             border: 1px solid var(--line);
             border-radius: 21px;
             background: var(--panel);
-            box-shadow: 0 18px 45px #0003;
-        }
-        .prompt-label { display: block; margin-bottom: 10px; font-weight: 650; }
-        textarea {
-            display: block;
-            resize: vertical;
-            width: 100%;
-            min-height: 162px;
-            padding: 13px;
-            border: 1px solid #35516f;
-            border-radius: 13px;
             color: inherit;
-            background: #081220;
-            font-size: 16px;
-            line-height: 1.5;
+            box-shadow: 0 18px 70px #000a;
         }
-        textarea::placeholder { color: #91a8c0; }
-        .image-input {
-            display: block;
-            width: 100%;
-            margin-top: 13px;
-            color: var(--muted);
-            font: inherit;
-            font-size: 13px;
-        }
-        .image-input::file-selector-button {
-            min-height: 44px;
-            margin-right: 10px;
-            padding: 0 14px;
-            border: 1px solid var(--line);
-            border-radius: 11px;
-            background: #10233a;
-            color: #eff7ff;
-            font: inherit;
-            font-weight: 600;
-            cursor: pointer;
-        }
-        .image-input::file-selector-button:hover { background: #173557; }
-        .image-input:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
-        .form-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
-        button { cursor: pointer; }
-        .generate {
-            flex: 1 1 154px;
-            min-height: 46px;
-            padding: 10px 15px;
-            border: 0;
-            border-radius: 11px;
-            background: var(--accent);
-            color: #061326;
-            font-weight: 720;
-        }
-        .generate:hover:not(:disabled) { background: #68afff; }
-        .generate:disabled { cursor: wait; opacity: .7; }
-        .example {
-            flex: 0 0 auto;
-            padding-inline: 9px;
-            border-color: transparent;
-            background: transparent;
-            color: var(--muted);
-            font-size: 13px;
-        }
-        .status, .error { margin: 12px 0 0; line-height: 1.45; font-size: 14px; }
-        .status:empty, .error:empty { margin: 0; }
-        .status { color: var(--muted); }
-        .error { color: #ffbaaa; }
-        .preview { margin: 0; }
-        .preview-photo {
-            display: block;
-            width: 100%;
-            height: auto;
-            max-height: min(65vh, 640px);
-            border-radius: 13px;
-            background: #081220;
-            object-fit: contain;
-        }
-        .sample-photo { aspect-ratio: 4 / 3; object-fit: cover; }
-        .preview-caption {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
+        dialog::backdrop { background: #060910bf; }
+        .picker-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .picker-heading h2 { margin: 0; font-size: 17px; }
+        .pick-area {
+            display: grid;
+            justify-items: center;
+            gap: 10px;
             margin-top: 12px;
+            padding: 22px 12px;
+            border: 1px dashed #73a9d8;
+            border-radius: 15px;
+            background: #081220;
             color: var(--muted);
+            text-align: center;
             font-size: 13px;
         }
-        .save-photo { color: var(--accent-light); }
-        .full-photo { color: var(--muted); padding-inline: 8px; border-color: transparent; background: transparent; }
-        #result { scroll-margin-block: 14px; }
+        .pick-area p { margin: 0; }
+        .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
         @media (max-width: 760px) {
-            .studio { grid-template-columns: 1fr; gap: 14px; }
-            main { padding-top: 25px; }
-            .intro { margin-bottom: 19px; font-size: 15px; }
-            textarea { min-height: 108px; }
-            .panel { border-radius: 17px; }
-        }
-        @media (max-width: 380px) {
+            html { overflow: hidden; }
+            body { position: fixed; inset-inline: 0; top: var(--viewport-top, 0px); height: var(--viewport-height, 100dvh); }
             .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
-            .generate { flex-basis: 152px; }
-            .action { padding-inline: 10px; }
+            header { padding-bottom: 9px; }
+            .timeline { padding-block: 14px 12px; }
+            .welcome { gap: 9px; }
+            .welcome p { font-size: 14px; }
+            .welcome-image { width: 88px; height: 64px; }
+            .keyboard-open .welcome-image { display: none; }
+            .keyboard-open .composer { padding-bottom: 8px; }
+            .turn { max-width: 96%; }
+            .photo-result { width: min(470px, 84vw); }
+            dialog { position: fixed; inset: auto 0 max(10px, env(safe-area-inset-bottom)) 0; margin: 0 auto; }
         }
     </style>
 </head>
 <body>
     <header class="shell">
         <div class="brand"><span class="brand-mark" aria-hidden="true"></span>MaxudAI</div>
-        <a class="back" href="/"><span aria-hidden="true">←</span> Чат</a>
+        <a class="action" href="/"><span aria-hidden="true">←</span> Чат</a>
     </header>
-    <main class="shell">
-        <h1>Создай изображение</h1>
-        <p class="intro">Опиши сцену, стиль и свет.</p>
-        <div class="studio">
-            <form class="panel" id="photo-form" action="/create_ai_photo" method="post" enctype="multipart/form-data">
-                <label class="prompt-label" for="prompt">Описание</label>
-                <textarea id="prompt" name="prompt" placeholder="Например, голубая луна над горным озером…" required>{{ prompt or "" }}</textarea>
-                <input class="image-input" id="image" type="file" name="image" accept="image/*" aria-label="Добавить фото (необязательно)">
-                <div class="form-actions">
-                    <button class="generate" id="generate" type="submit">Сгенерировать</button>
-                    <button class="action example" id="use-example" type="button" hidden>Вставить пример</button>
-                </div>
-                <p class="status" id="generation-status" role="status"></p>
-                <p class="error" id="generation-error" role="alert">{{ error }}</p>
-            </form>
-            <section id="result" class="panel" aria-label="Предпросмотр изображения">
-                <figure class="preview" id="sample-preview" {% if photo %}hidden{% endif %}>
-                    <img class="preview-photo sample-photo" width="900" height="675" src="data:image/webp;base64,{% include 'assets/photo-sample.webp.b64' %}" alt="Голубая луна над горным озером">
-                    <figcaption class="preview-caption">Пример изображения</figcaption>
-                </figure>
-                <figure class="preview" id="generated-preview" {% if not photo %}hidden{% endif %}>
-                    <img class="preview-photo" id="generated-photo" {% if photo %}src="{{ photo }}"{% endif %} alt="Сгенерированное изображение">
-                    <figcaption class="preview-caption">
-                        <a class="action save-photo" id="save-photo" href="{{ photo or '#' }}" download="maxudai.png"><span aria-hidden="true">↓</span> Сохранить фото</a>
-                        <a class="action full-photo" id="full-photo" href="{{ photo or '#' }}" target="_blank" rel="noopener">Открыть фото</a>
-                    </figcaption>
-                </figure>
-                <p class="status" id="save-status" role="status"></p>
+    <main class="shell" aria-label="Генерация изображений">
+        <div class="timeline" id="timeline">
+            <section class="welcome" id="welcome" {% if photo or error %}hidden{% endif %}>
+                <img class="welcome-image" width="105" height="75" src="data:image/webp;base64,{% include 'assets/photo-sample.webp.b64' %}" alt="">
+                <h1>Создай изображение</h1>
+                <p>Опиши сцену или прикрепи фото для редактирования.</p>
+                <button class="action example" id="use-example" type="button" hidden>Вставить пример</button>
             </section>
+            <div class="messages" id="messages" role="log" aria-live="polite">
+                {% if photo or error %}
+                <article class="turn user-turn">
+                    <p class="author">Вы</p>
+                    <div class="user-content"><p class="message-text">{{ prompt }}</p></div>
+                </article>
+                <article class="turn">
+                    <p class="author">MaxudAI</p>
+                    {% if photo %}
+                    <figure class="photo-result">
+                        <img class="generated-photo" src="{{ photo }}" alt="Сгенерированное изображение">
+                        <figcaption class="result-actions">
+                            <a class="primary save-photo" href="{{ photo }}" download="maxudai.png"><span aria-hidden="true">↓</span> Сохранить фото</a>
+                            <a class="action open-photo" href="{{ photo }}" target="_blank" rel="noopener">Открыть фото</a>
+                        </figcaption>
+                        <p class="status save-status" role="status"></p>
+                    </figure>
+                    {% else %}
+                    <p class="response-text error generation-error" role="alert">{{ error }}</p>
+                    {% endif %}
+                </article>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="composer">
+            <p class="status" id="attachment-status" role="status"></p>
+            <form class="compose-panel" id="photo-form" action="/create_ai_photo" method="post" enctype="multipart/form-data">
+                <div class="draft" id="draft" hidden>
+                    <img id="draft-image" alt="Фото для отправки">
+                    <span class="draft-name" id="draft-name"></span>
+                    <button class="icon-button" id="remove-image" type="button" aria-label="Удалить вложение">×</button>
+                </div>
+                <div class="compose-row">
+                    <button class="icon-button" id="attach" type="button" aria-label="Прикрепить фото" hidden>+</button>
+                    <label class="sr-only" for="prompt">Описание</label>
+                    <textarea id="prompt" name="prompt" rows="1" placeholder="Опиши изображение…" required>{{ prompt or "" }}</textarea>
+                    <button class="primary send" id="generate" type="submit" aria-label="Сгенерировать"><span aria-hidden="true">↑</span></button>
+                </div>
+                <input id="image" type="file" name="image" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Выбрать фото">
+            </form>
         </div>
     </main>
+
+    <dialog id="picker" aria-labelledby="picker-title">
+        <div class="picker-heading">
+            <h2 id="picker-title">Фото для редактирования</h2>
+            <form method="dialog"><button class="icon-button" aria-label="Закрыть">×</button></form>
+        </div>
+        <div class="pick-area" id="pick-area">
+            <p>Одно фото к сообщению · до 10 МБ</p>
+            <button class="primary" id="choose-photo" type="button">Выбрать фото</button>
+        </div>
+    </dialog>
+
+    <template id="result-template">
+        <figure class="photo-result">
+            <img class="generated-photo" alt="Сгенерированное изображение">
+            <figcaption class="result-actions">
+                <a class="primary save-photo" download="maxudai.png"><span aria-hidden="true">↓</span> Сохранить фото</a>
+                <a class="action open-photo" target="_blank" rel="noopener">Открыть фото</a>
+            </figcaption>
+            <p class="status save-status" role="status"></p>
+        </figure>
+    </template>
+
     <script>
         const form = document.getElementById("photo-form");
         const promptInput = document.getElementById("prompt");
         const imageInput = document.getElementById("image");
+        const attach = document.getElementById("attach");
+        const removeImage = document.getElementById("remove-image");
+        const draft = document.getElementById("draft");
+        const draftImage = document.getElementById("draft-image");
+        const draftName = document.getElementById("draft-name");
+        const attachmentStatus = document.getElementById("attachment-status");
+        const picker = document.getElementById("picker");
         const submit = document.getElementById("generate");
-        const useExample = document.getElementById("use-example");
-        const generationStatus = document.getElementById("generation-status");
-        const errorOutput = document.getElementById("generation-error");
-        const result = document.getElementById("result");
-        const sample = document.getElementById("sample-preview");
-        const generated = document.getElementById("generated-preview");
-        const photo = document.getElementById("generated-photo");
-        const save = document.getElementById("save-photo");
-        const original = document.getElementById("full-photo");
-        const saveStatus = document.getElementById("save-status");
+        const example = document.getElementById("use-example");
+        const timeline = document.getElementById("timeline");
+        const messages = document.getElementById("messages");
+        const welcome = document.getElementById("welcome");
+        const resultTemplate = document.getElementById("result-template");
         const compact = window.matchMedia("(max-width: 760px)");
-        let shareFile;
-        let downloadUrl;
+        const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
+        let selected;
+        let preparing = false;
+        let generating = false;
+
+        function atBottom() {
+            return timeline.scrollHeight - timeline.clientHeight - timeline.scrollTop < 28;
+        }
+
+        function scrollToLatest() {
+            timeline.scrollTop = timeline.scrollHeight;
+        }
+
+        function updateViewport() {
+            if (!compact.matches) return;
+            const viewport = window.visualViewport;
+            if (viewport && viewport.scale !== 1) return;
+            const followLatest = atBottom();
+            const telegram = window.Telegram?.WebApp;
+            const telegramHeight = telegram?.initData && telegram.viewportHeight;
+            const height = Math.min(viewport?.height ?? window.innerHeight, telegramHeight || Infinity);
+            document.body.style.setProperty("--viewport-height", `${height}px`);
+            document.body.style.setProperty("--viewport-top", `${Math.max(0, viewport?.offsetTop ?? 0)}px`);
+            document.body.classList.toggle("keyboard-open", window.innerHeight - height > 80);
+            if (followLatest) scrollToLatest();
+        }
 
         function initTelegram() {
             const telegram = window.Telegram?.WebApp;
@@ -256,12 +342,135 @@
             } catch {
                 // Older clients may only support theme colors.
             }
+            telegram.onEvent?.("viewportChanged", updateViewport);
+            telegram.onEvent?.("safeAreaChanged", updateViewport);
+            updateViewport();
         }
 
-        if (window.Telegram?.WebApp) {
-            initTelegram();
-        } else {
-            document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
+        if (window.Telegram?.WebApp) initTelegram();
+        else document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
+        window.addEventListener("resize", updateViewport);
+        window.visualViewport?.addEventListener("resize", updateViewport);
+        window.visualViewport?.addEventListener("scroll", updateViewport);
+        updateViewport();
+
+        function resizePrompt() {
+            const followLatest = atBottom();
+            promptInput.style.height = "auto";
+            promptInput.style.height = `${Math.min(promptInput.scrollHeight, 144)}px`;
+            if (followLatest) scrollToLatest();
+        }
+
+        function setBusy() {
+            attach.disabled = removeImage.disabled = submit.disabled = preparing || generating;
+            promptInput.readOnly = generating;
+        }
+
+        function setAttachment(file) {
+            const followLatest = atBottom();
+            if (selected) URL.revokeObjectURL(selected.url);
+            selected = file ? { file, url: URL.createObjectURL(file) } : undefined;
+            draft.hidden = !selected;
+            if (selected) {
+                draftImage.src = selected.url;
+                draftName.textContent = file.name;
+            } else {
+                draftImage.removeAttribute("src");
+                draftName.textContent = "";
+            }
+            if (followLatest) scrollToLatest();
+        }
+
+        async function prepareAttachment(original) {
+            const source = URL.createObjectURL(original);
+            try {
+                const picture = new Image();
+                picture.src = source;
+                await picture.decode();
+                if (imageTypes.has(original.type)) return original;
+
+                const scale = Math.min(1, 2048 / Math.max(picture.naturalWidth, picture.naturalHeight));
+                const canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, Math.round(picture.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(picture.naturalHeight * scale));
+                canvas.getContext("2d").drawImage(picture, 0, 0, canvas.width, canvas.height);
+                const converted = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", .91));
+                if (!converted) throw new Error("Cannot convert image");
+                return new File([converted], original.name.replace(/\.[^.]+$/, "") + ".jpg", { type: "image/jpeg" });
+            } finally {
+                URL.revokeObjectURL(source);
+            }
+        }
+
+        attach.hidden = false;
+        imageInput.hidden = true;
+        if (typeof picker.showModal === "function") {
+            imageInput.setAttribute("form", form.id);
+            document.getElementById("pick-area").append(imageInput);
+            attach.setAttribute("aria-haspopup", "dialog");
+        }
+        attach.addEventListener("click", () => {
+            if (typeof picker.showModal === "function") picker.showModal();
+            else imageInput.click();
+        });
+        document.getElementById("choose-photo").addEventListener("click", () => imageInput.click());
+        removeImage.addEventListener("click", () => {
+            setAttachment();
+            attachmentStatus.textContent = "";
+            attach.focus();
+        });
+        imageInput.addEventListener("change", async () => {
+            const file = imageInput.files[0];
+            imageInput.value = "";
+            if (!file) return;
+            if (picker.open) picker.close();
+            if (file.size > 10 * 1024 * 1024) {
+                attachmentStatus.textContent = "Выбери фото размером до 10 МБ.";
+                return;
+            }
+
+            preparing = true;
+            setBusy();
+            attachmentStatus.textContent = "Подготавливаю фото…";
+            try {
+                setAttachment(await prepareAttachment(file));
+                attachmentStatus.textContent = "";
+            } catch {
+                attachmentStatus.textContent = "Не удалось открыть фото. Попробуй JPG, PNG или WebP.";
+            } finally {
+                preparing = false;
+                setBusy();
+            }
+        });
+
+        function newTurn(author, user = false) {
+            const turn = document.createElement("article");
+            turn.className = user ? "turn user-turn" : "turn";
+            const label = document.createElement("p");
+            label.className = "author";
+            label.textContent = author;
+            turn.append(label);
+            messages.append(turn);
+            return turn;
+        }
+
+        function addUserTurn(prompt, file) {
+            const turn = newTurn("Вы", true);
+            const content = document.createElement("div");
+            content.className = "user-content";
+            if (file) {
+                turn.classList.add("has-photo");
+                const image = new Image();
+                image.className = "sent-photo";
+                image.alt = "Отправленное фото";
+                image.src = URL.createObjectURL(file);
+                content.append(image);
+            }
+            const text = document.createElement("p");
+            text.className = "message-text";
+            text.textContent = prompt;
+            content.append(text);
+            turn.append(content);
         }
 
         function imageFormat(bytes) {
@@ -274,115 +483,121 @@
             return null;
         }
 
-        async function prepareSaveFile(src) {
-            try {
-                const response = await fetch(src, { cache: "force-cache" });
+        function enableSaving(card) {
+            const photo = card.querySelector(".generated-photo");
+            const save = card.querySelector(".save-photo");
+            const original = card.querySelector(".open-photo");
+            const saveStatus = card.querySelector(".save-status");
+            let file;
+
+            fetch(photo.src, { cache: "force-cache" }).then(async (response) => {
                 if (!response.ok) return;
                 const blob = await response.blob();
                 const format = imageFormat(new Uint8Array(await blob.slice(0, 12).arrayBuffer()));
-                if (!format || photo.src !== src) return;
-                const [mime, extension] = format;
-                shareFile = new File([blob], `maxudai.${extension}`, { type: `image/${mime}` });
-                downloadUrl = URL.createObjectURL(shareFile);
-                save.href = downloadUrl;
-                save.download = shareFile.name;
-            } catch {
-                // The original file is still available through its link.
-            }
-        }
+                if (!format) return;
+                file = new File([blob], `maxudai.${format[1]}`, { type: `image/${format[0]}` });
+                save.href = URL.createObjectURL(file);
+                save.download = file.name;
+            }).catch(() => {});
 
-        function showPhoto(src) {
-            if (downloadUrl) URL.revokeObjectURL(downloadUrl);
-            downloadUrl = undefined;
-            shareFile = undefined;
-            saveStatus.textContent = "";
-            photo.src = src;
-            original.href = src;
-            save.href = src;
-            save.download = "maxudai.png";
-            sample.hidden = true;
-            generated.hidden = false;
-            prepareSaveFile(photo.src);
-        }
+            save.addEventListener("click", async (event) => {
+                saveStatus.textContent = "";
+                if (compact.matches && file && typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
+                    event.preventDefault();
+                    try {
+                        await navigator.share({ files: [file] });
+                    } catch (error) {
+                        if (error.name !== "AbortError") saveStatus.textContent = "Открой фото и выбери сохранение в меню браузера.";
+                    }
+                    return;
+                }
 
-        if (photo.hasAttribute("src")) showPhoto(photo.src);
-
-        save.addEventListener("click", async (event) => {
-            saveStatus.textContent = "";
-            const files = shareFile ? [shareFile] : [];
-            if (compact.matches && typeof navigator.share === "function" && files.length && navigator.canShare?.({ files })) {
-                event.preventDefault();
-                try {
-                    await navigator.share({ files });
-                } catch (error) {
-                    if (error.name !== "AbortError") {
-                        saveStatus.textContent = "Открой фото и выбери сохранение в меню браузера.";
+                const telegram = window.Telegram?.WebApp;
+                if (telegram?.initData && telegram.isVersionAtLeast?.("8.0") && telegram.downloadFile && original.protocol === "https:") {
+                    try {
+                        telegram.downloadFile({ url: original.href, file_name: save.download });
+                        event.preventDefault();
+                    } catch {
+                        // Let the browser download the file.
                     }
                 }
-                return;
-            }
+                if (telegram?.initData) saveStatus.textContent = "Если фото не появилось в галерее, открой его и сохрани из меню браузера.";
+            });
 
-            const telegram = window.Telegram?.WebApp;
-            if (telegram?.initData && telegram.isVersionAtLeast?.("8.0") && telegram.downloadFile && original.protocol === "https:") {
+            original.addEventListener("click", (event) => {
+                const telegram = window.Telegram?.WebApp;
+                if (!telegram?.initData || !telegram.openLink) return;
                 try {
-                    telegram.downloadFile({ url: original.href, file_name: save.download });
+                    telegram.openLink(original.href, { try_instant_view: false });
                     event.preventDefault();
                 } catch {
-                    // Let the browser download the file.
+                    // Let the browser open the link.
                 }
-            }
-            if (telegram?.initData) {
-                saveStatus.textContent = "Если фото не появилось в галерее, открой его и сохрани из меню браузера.";
-            }
-        });
-
-        original.addEventListener("click", (event) => {
-            const telegram = window.Telegram?.WebApp;
-            if (!telegram?.initData || !telegram.openLink) return;
-            try {
-                telegram.openLink(original.href, { try_instant_view: false });
-                event.preventDefault();
-            } catch {
-                // Let the browser open the link.
-            }
-        });
-
-        function updateExample() {
-            useExample.hidden = Boolean(promptInput.value.trim());
+            });
         }
 
-        updateExample();
-        promptInput.addEventListener("input", updateExample);
-        useExample.addEventListener("click", () => {
-            promptInput.value = "Голубая луна над тихим горным озером. Туман у воды, холодный свет, реалистичная ночная фотография.";
-            updateExample();
+        document.querySelectorAll(".photo-result").forEach(enableSaving);
+
+        function displayResult(pending, image) {
+            const followLatest = atBottom();
+            const card = resultTemplate.content.firstElementChild.cloneNode(true);
+            card.querySelector(".generated-photo").replaceWith(image);
+            image.className = "generated-photo";
+            image.alt = "Сгенерированное изображение";
+            card.querySelector(".save-photo").href = card.querySelector(".open-photo").href = image.src;
+            pending.replaceWith(card);
+            enableSaving(card);
+            if (followLatest) scrollToLatest();
+        }
+
+        example.hidden = false;
+        example.addEventListener("click", () => {
+            if (!promptInput.value.trim()) {
+                promptInput.value = "Голубая луна над тихим горным озером. Туман у воды, холодный свет, реалистичная ночная фотография.";
+                resizePrompt();
+            }
             promptInput.focus();
         });
+        promptInput.addEventListener("input", resizePrompt);
+        promptInput.addEventListener("keydown", (event) => {
+            if (!compact.matches && event.key === "Enter" && !event.shiftKey && !event.isComposing) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+        resizePrompt();
+        if (messages.childElementCount) scrollToLatest();
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
             const prompt = promptInput.value.trim();
-            if (!prompt || submit.disabled) return;
+            if (!prompt || preparing || generating) return;
 
-            submit.disabled = true;
-            submit.textContent = "Создаю изображение…";
-            generationStatus.textContent = "Это может занять до двух минут.";
-            errorOutput.textContent = "";
-            result.setAttribute("aria-busy", "true");
+            generating = true;
+            setBusy();
+            attachmentStatus.textContent = "";
             if (compact.matches) promptInput.blur();
+            welcome.hidden = true;
+            const file = selected?.file;
+            addUserTurn(prompt, file);
+            const assistant = newTurn("MaxudAI");
+            const pending = document.createElement("p");
+            pending.className = "response-text";
+            pending.textContent = file ? "Редактирую фото…" : "Создаю изображение…";
+            assistant.append(pending);
+            scrollToLatest();
 
             try {
-                const body = new FormData(form);
+                const body = new FormData();
                 body.set("prompt", prompt);
-                if (!imageInput.files.length) body.delete("image");
+                if (file) body.set("image", file);
                 const response = await fetch(form.action, { method: "POST", body });
                 if (!response.ok) throw new Error("Генерация временно недоступна. Попробуй ещё раз.");
-                const html = await response.text();
-                const page = new DOMParser().parseFromString(html, "text/html");
-                const serverError = page.getElementById("generation-error")?.textContent.trim();
+                const page = new DOMParser().parseFromString(await response.text(), "text/html");
+                const serverError = page.querySelector(".generation-error")?.textContent.trim();
                 if (serverError) throw new Error(serverError);
 
-                const source = page.getElementById("generated-photo")?.getAttribute("src");
+                const source = page.querySelector(".generated-photo")?.getAttribute("src");
                 if (!source) throw new Error("Сервер не вернул изображение. Попробуй ещё раз.");
                 const url = new URL(source, location.href);
                 if (url.origin !== location.origin) throw new Error("Не удалось открыть изображение.");
@@ -390,17 +605,21 @@
                 const image = new Image();
                 image.src = url.href;
                 await image.decode();
-                showPhoto(url.href);
-                if (compact.matches) result.scrollIntoView({ block: "start" });
+                promptInput.value = "";
+                setAttachment();
+                resizePrompt();
+                displayResult(pending, image);
             } catch (error) {
-                errorOutput.textContent = error instanceof TypeError
+                const followLatest = atBottom();
+                pending.classList.add("error");
+                pending.setAttribute("role", "alert");
+                pending.textContent = error instanceof TypeError
                     ? "Проверь соединение и попробуй ещё раз."
                     : error.message;
+                if (followLatest) scrollToLatest();
             } finally {
-                generationStatus.textContent = "";
-                submit.disabled = false;
-                submit.textContent = "Сгенерировать";
-                result.removeAttribute("aria-busy");
+                generating = false;
+                setBusy();
             }
         });
     </script>
