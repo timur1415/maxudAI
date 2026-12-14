@@ -2,6 +2,7 @@ import base64
 import logging
 from pathlib import Path
 from uuid import uuid4
+from fastapi import File, UploadFile
 
 import httpx
 
@@ -38,7 +39,22 @@ async def ai_photo(request: Request):
 
 
 @router.post("/create_ai_photo")
-async def create_ai_photo(request: Request, prompt: str = Form(...)):
+async def create_ai_photo(request: Request, prompt: str = Form(...), image: UploadFile | None = File(None)):
+    payload = {
+        "model": "black-forest-labs/flux-3-image-klein",
+        "prompt": prompt,
+        "response_format": "url",
+    }
+
+    if image and image.filename:
+        data = await image.read()
+        encoded = base64.b64encode(data).decode()
+        payload["input_references"] = [{
+            "type": "image_url",
+            "image_url": {
+                "url": f"data:{image.content_type};base64,{encoded}",
+            },
+        }]
     async with httpx.AsyncClient(timeout=120, follow_redirects=True) as client:
         try:
             response = await client.post(
@@ -47,11 +63,7 @@ async def create_ai_photo(request: Request, prompt: str = Form(...)):
                     "Authorization": f"Bearer {OPENAI_TOKEN}",
                     "Content-Type": "application/json",
                 },
-                json={
-                    "model": "black-forest-labs/flux-3-image-klein",
-                    "prompt": prompt,
-                    "response_format": "url",
-                },
+                json=payload,
             )
             response.raise_for_status()
         except httpx.TimeoutException:
