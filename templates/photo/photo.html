@@ -71,43 +71,54 @@
             font-size: 14px;
         }
         .back:hover, .action:hover { background: #173557; }
-        main { padding-block: clamp(32px, 6vw, 78px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
+        main.shell {
+            width: min(1010px, 100%);
+            padding-block: clamp(24px, 4vw, 46px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
+        }
         h1 {
-            margin: 0 0 12px;
-            font: 500 clamp(26px, 4.6vw, 57px)/1.16 "Unbounded", system-ui, sans-serif;
+            margin: 0;
+            text-align: center;
+            font: 500 clamp(26px, 4.2vw, 47px)/1.16 "Unbounded", system-ui, sans-serif;
             letter-spacing: -.055em;
             text-wrap: balance;
         }
-        .intro { margin: 0 0 30px; color: #e0efff; line-height: 1.55; }
-        .studio { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 18px; align-items: start; }
-        .panel {
-            min-width: 0;
-            margin: 0;
-            padding: clamp(14px, 2vw, 23px);
+        .intro { margin: 10px 0 23px; color: #e0efff; text-align: center; line-height: 1.55; }
+        .studio {
+            display: grid;
+            grid-template-areas: "preview" "composer";
             border: 1px solid var(--line);
-            border-radius: 21px;
+            border-radius: 22px;
             background: var(--panel);
             box-shadow: 0 18px 45px #0003;
         }
-        .prompt-label { display: block; margin-bottom: 10px; font-weight: 650; }
+        .photo-form {
+            grid-area: composer;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 0 14px;
+            align-items: end;
+            margin: 0;
+            padding: 16px;
+            border-top: 1px solid var(--line);
+        }
+        .prompt-label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 650; }
         textarea {
             display: block;
             resize: vertical;
             width: 100%;
-            min-height: 162px;
-            padding: 13px;
+            min-height: 78px;
+            padding: 12px;
             border: 1px solid #35516f;
-            border-radius: 13px;
+            border-radius: 12px;
             color: inherit;
             background: #081220;
             font-size: 16px;
             line-height: 1.5;
         }
         textarea::placeholder { color: #91a8c0; }
-        .form-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 13px; }
+        .form-actions { display: grid; gap: 8px; }
         button { cursor: pointer; }
         .generate {
-            flex: 1 1 154px;
             min-height: 46px;
             padding: 10px 15px;
             border: 0;
@@ -118,53 +129,70 @@
         }
         .generate:hover:not(:disabled) { background: #68afff; }
         .generate:disabled { cursor: wait; opacity: .7; }
-        .example {
-            flex: 0 0 auto;
-            padding-inline: 9px;
-            border-color: transparent;
-            background: transparent;
-            color: var(--muted);
-            font-size: 13px;
-        }
-        .status, .error { margin: 12px 0 0; line-height: 1.45; font-size: 14px; }
+        .example { padding-inline: 9px; border-color: transparent; background: transparent; color: var(--muted); font-size: 13px; }
+        .status, .error { margin: 10px 0 0; line-height: 1.45; font-size: 14px; }
+        .photo-form > .status, .photo-form > .error { grid-column: 1 / -1; }
         .status:empty, .error:empty { margin: 0; }
+        .photo-form > .status:empty, .photo-form > .error:empty {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
         .status { color: var(--muted); }
         .error { color: #ffbaaa; }
-        .preview { margin: 0; }
+        #result { grid-area: preview; min-width: 0; padding: 12px; scroll-margin-block: 14px; }
+        .preview { position: relative; margin: 0; }
         .preview-photo {
             display: block;
             width: 100%;
-            height: auto;
-            max-height: min(65vh, 640px);
+            height: clamp(250px, 42vh, 430px);
             border-radius: 13px;
             background: #081220;
             object-fit: contain;
         }
-        .sample-photo { aspect-ratio: 4 / 3; object-fit: cover; }
+        .sample-photo { object-fit: cover; object-position: center top; }
         .preview-caption {
             display: flex;
             flex-wrap: wrap;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-end;
             gap: 8px;
-            margin-top: 12px;
+            margin-top: 9px;
             color: var(--muted);
             font-size: 13px;
         }
-        .save-photo { color: var(--accent-light); }
+        .sample-caption {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            margin: 0;
+            padding: 6px 9px;
+            border-radius: 7px;
+            background: #081220;
+        }
+        .save-photo { border-color: var(--accent); background: var(--accent); color: #061326; }
+        .save-photo:hover { border-color: #68afff; background: #68afff; }
         .full-photo { color: var(--muted); padding-inline: 8px; border-color: transparent; background: transparent; }
-        #result { scroll-margin-block: 14px; }
         @media (max-width: 760px) {
-            .studio { grid-template-columns: 1fr; gap: 14px; }
-            main { padding-top: 25px; }
-            .intro { margin-bottom: 19px; font-size: 15px; }
-            textarea { min-height: 108px; }
-            .panel { border-radius: 17px; }
+            main.shell { padding-top: 22px; }
+            h1, .intro { text-align: start; }
+            .intro { margin: 7px 0 16px; font-size: 14px; }
+            .studio { grid-template-areas: "composer" "preview"; border-radius: 17px; }
+            .photo-form { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 12px; border: 0; }
+            .photo-form > .status, .photo-form > .error { margin: 0; }
+            .form-actions { display: flex; flex-wrap: wrap; }
+            .generate { flex: 1 1 146px; }
+            #result { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
+            .preview-photo { height: auto; max-height: 55vh; }
+            .sample-photo { aspect-ratio: 4 / 3; object-position: center; }
+            .preview-caption { justify-content: space-between; }
         }
         @media (max-width: 380px) {
             .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
-            .generate { flex-basis: 152px; }
-            .action { padding-inline: 10px; }
+            .generate { flex-basis: 130px; }
+            .action { padding-inline: 9px; }
         }
     </style>
 </head>
@@ -177,9 +205,11 @@
         <h1>Создай изображение</h1>
         <p class="intro">Опиши сцену, стиль и свет.</p>
         <div class="studio">
-            <form class="panel" id="photo-form" action="/create_ai_photo" method="post">
-                <label class="prompt-label" for="prompt">Описание</label>
-                <textarea id="prompt" name="prompt" placeholder="Например, голубая луна над горным озером…" required>{{ prompt or "" }}</textarea>
+            <form class="photo-form" id="photo-form" action="/create_ai_photo" method="post">
+                <div>
+                    <label class="prompt-label" for="prompt">Описание</label>
+                    <textarea id="prompt" name="prompt" placeholder="Например, голубая луна над горным озером…" required>{{ prompt or "" }}</textarea>
+                </div>
                 <div class="form-actions">
                     <button class="generate" id="generate" type="submit">Сгенерировать</button>
                     <button class="action example" id="use-example" type="button" hidden>Вставить пример</button>
@@ -187,10 +217,10 @@
                 <p class="status" id="generation-status" role="status"></p>
                 <p class="error" id="generation-error" role="alert">{{ error }}</p>
             </form>
-            <section id="result" class="panel" aria-label="Предпросмотр изображения">
+            <section id="result" aria-label="Предпросмотр изображения">
                 <figure class="preview" id="sample-preview" {% if photo %}hidden{% endif %}>
                     <img class="preview-photo sample-photo" width="900" height="675" src="data:image/webp;base64,{% include 'assets/photo-sample.webp.b64' %}" alt="Голубая луна над горным озером">
-                    <figcaption class="preview-caption">Пример изображения</figcaption>
+                    <figcaption class="preview-caption sample-caption">Пример изображения</figcaption>
                 </figure>
                 <figure class="preview" id="generated-preview" {% if not photo %}hidden{% endif %}>
                     <img class="preview-photo" id="generated-photo" {% if photo %}src="{{ photo }}"{% endif %} alt="Сгенерированное изображение">
