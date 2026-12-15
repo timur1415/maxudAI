@@ -1,6 +1,6 @@
 import logging
 
-import requests
+import httpx
 from fastapi import APIRouter, Request, Response
 from fastapi.params import Form
 from fastapi.responses import HTMLResponse
@@ -25,22 +25,23 @@ async def voice(request: Request):
 
 @router.post("/voice")
 async def voice_post(request: Request, voice_input: str = Form(...), voice: str = Form("")):
-    response = requests.post(
-    url="https://openrouter.ai/api/v1/audio/speech",
-    headers={
-        "Authorization": f"Bearer {OPENAI_TOKEN}",
-        "Content-Type": "application/json",
-        "HTTP-Referer": "<ai.maxud-coding.ru>", # Необязательно. URL сайта для рейтинга на OpenRouter.
-        "X-OpenRouter-Title": "<maxudAI>", # Необязательно. Название сайта для рейтинга на OpenRouter.
-    },
-    json={
-        "model": "fish-audio/s3-pro:free",
-        "input": voice_input,
-        "response_format": "mp3",
-        "provider": {"only": ["fish-audio"]},
-        **({"voice": voice.strip()} if voice.strip() else {}),
-    }
-    )
+    async with httpx.AsyncClient(timeout=120) as client:
+        response = await client.post(
+            url="https://openrouter.ai/api/v1/audio/speech",
+            headers={
+                "Authorization": f"Bearer {OPENAI_TOKEN}",
+                "Content-Type": "application/json",
+                "HTTP-Referer": "<ai.maxud-coding.ru>", # Необязательно. URL сайта для рейтинга на OpenRouter.
+                "X-OpenRouter-Title": "<maxudAI>", # Необязательно. Название сайта для рейтинга на OpenRouter.
+            },
+            json={
+                "model": "fish-audio/s3-pro:free",
+                "input": voice_input,
+                "response_format": "mp3",
+                "provider": {"only": ["fish-audio"]},
+                **({"voice": voice.strip()} if voice.strip() else {}),
+            },
+        )
     response.raise_for_status()
 
     return Response(content=response.content, media_type="audio/mpeg") 
