@@ -2,9 +2,10 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#060910">
     <title>Озвучка текста — MaxudAI</title>
+    <script id="telegram-sdk" async src="https://telegram.org/js/telegram-web-app.js"></script>
     {% include 'assets/chat-fonts.html' %}
     <style>
         :root {
@@ -12,95 +13,244 @@
             font-family: "Golos Text", system-ui, sans-serif;
             color: #eff7ff;
             background: #060910;
+            --muted: #afc3da;
+            --accent: #308dff;
+            --accent-light: #a4e5ff;
+            --line: #304560;
+            --panel: #0e1826;
         }
         * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
         body {
             margin: 0;
-            min-height: 100vh;
-            padding: 24px;
-            background: linear-gradient(#1b4f84, #060910 400px);
+            min-height: 100dvh;
+            background:
+                radial-gradient(ellipse 75% 290px at 50% 0, #9adfff44, transparent),
+                linear-gradient(#1b4f84 0, #0d2441 190px, #060910 520px);
         }
-        main { width: min(100%, 600px); margin: 60px auto; }
-        a { color: #a4e5ff; }
-        h1 { font-size: 30px; }
-        form { display: grid; gap: 12px; }
-        textarea, select, button { font: inherit; border-radius: 12px; }
-        textarea, select {
-            width: 100%;
-            padding: 14px;
-            color: inherit;
-            background: #101b2a;
-            border: 1px solid #304560;
+        button, textarea, select { font: inherit; }
+        a:focus-visible, button:focus-visible, textarea:focus-visible, select:focus-visible {
+            outline: 2px solid var(--accent-light);
+            outline-offset: 3px;
         }
-        textarea { min-height: 160px; resize: vertical; }
-        button {
+        .shell {
+            width: min(1120px, 100%);
+            margin-inline: auto;
+            padding-inline: max(20px, env(safe-area-inset-left), env(safe-area-inset-right));
+        }
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding-block: max(14px, env(safe-area-inset-top), calc(var(--tg-safe-area-inset-top, 0px) + var(--tg-content-safe-area-inset-top, 0px))) 14px;
+            border-bottom: 1px solid #a4e5ff26;
+        }
+        .brand { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 720; letter-spacing: -.04em; }
+        .brand-mark {
+            width: 28px;
+            height: 28px;
+            background: url("data:image/webp;base64,{% include 'assets/maxudai-logo.webp.b64' %}") 52% 41% / 390% auto no-repeat;
+            filter: grayscale(1) contrast(3);
+            mix-blend-mode: screen;
+        }
+        .action, .primary {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 7px;
             min-height: 44px;
-            padding: 10px 20px;
-            border: 0;
-            background: #308dff;
-            color: #061326;
-            font-weight: 700;
-            cursor: pointer;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 11px;
+            background: #10233a;
+            color: inherit;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 620;
         }
-        button:disabled { opacity: .6; cursor: wait; }
-        audio { width: 100%; margin-top: 20px; }
-        [hidden] { display: none; }
-        #status { min-height: 1.5em; color: #ffbaaa; }
+        .action:hover { background: #173557; }
+        .primary { border-color: var(--accent); background: var(--accent); color: #061326; cursor: pointer; font-weight: 720; }
+        .primary:hover:not(:disabled) { background: #68afff; }
+        .primary:disabled { cursor: wait; opacity: .7; }
+        main { padding-block: clamp(24px, 5vw, 66px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
+        h1 { margin: 0 0 clamp(16px, 3vw, 30px); font: 500 clamp(26px, 4.5vw, 52px)/1.16 "Unbounded", system-ui, sans-serif; letter-spacing: -.055em; }
+        .studio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; }
+        .panel {
+            min-width: 0;
+            margin: 0;
+            padding: clamp(14px, 2.2vw, 24px);
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            background: var(--panel);
+            box-shadow: 0 18px 45px #0003;
+        }
+        form label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 650; }
+        textarea, select {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #35516f;
+            border-radius: 12px;
+            background: #081220;
+            color: inherit;
+            font-size: 16px;
+        }
+        textarea { min-height: 204px; resize: vertical; line-height: 1.55; }
+        textarea::placeholder { color: #91a8c0; }
+        select { min-height: 46px; }
+        .form-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; margin-top: 13px; }
+        .form-actions button { min-height: 46px; min-width: 116px; }
+        .status { margin: 11px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+        .status.error { color: #ffbaaa; }
+        .status:empty { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+        .output-panel { display: flex; flex-direction: column; min-height: 0; scroll-margin-block: 14px; }
+        .output-panel h2 { margin: 0; font-size: 17px; }
+        .sound-stage {
+            flex: 1;
+            display: grid;
+            place-items: center;
+            min-height: 116px;
+            margin-top: 14px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: radial-gradient(ellipse at 50% 85%, #1b4f84, #081220 73%);
+        }
+        .sound-mark { display: flex; align-items: center; gap: 7px; color: var(--accent-light); }
+        .sound-mark span { width: 5px; height: var(--bar, 22px); border-radius: 4px; background: currentColor; }
+        .sound-mark span:nth-child(2), .sound-mark span:nth-child(6) { --bar: 36px; }
+        .sound-mark span:nth-child(3), .sound-mark span:nth-child(5) { --bar: 49px; }
+        .sound-mark span:nth-child(4) { --bar: 62px; }
+        .empty { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
+        .audio-result { display: grid; justify-items: start; gap: 10px; margin-top: 13px; }
+        audio { width: 100%; }
+        @media (max-width: 760px) {
+            .studio { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+            .panel { border-radius: 16px; }
+            textarea { min-height: 130px; }
+            .form-actions { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+        }
+        @media (max-width: 380px) {
+            .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
+        }
     </style>
 </head>
 <body>
-    <main>
-        <a href="/">← Вернуться в чат</a>
+    <header class="shell">
+        <div class="brand"><span class="brand-mark" aria-hidden="true"></span>MaxudAI</div>
+        <a class="action" href="/"><span aria-hidden="true">←</span> Чат</a>
+    </header>
+    <main class="shell">
         <h1>Озвучка текста</h1>
-        <form id="voice-form" action="/voice" method="post">
-            <label for="voice-input">Текст для озвучки</label>
-            <textarea id="voice-input" name="voice_input" placeholder="Напишите текст..." required></textarea>
-            <label for="voice-select">Голос</label>
-            <select id="voice-select" name="voice">
-                <option value="">По умолчанию</option>
-                <option value="2a1036d645634680b3cc69aeeb60375b">Спокойный женский</option>
-                <option value="d567e990d9ad433892ed15ecfd70ce54">Молодой женский</option>
-                <option value="7312c38557eb4fb384e3874e8e9cea67">Мужской профессиональный</option>
-                <option value="48ec28a45588422b977a86460c11977f">Энергичный рассказчик</option>
-            </select>
-            <button type="submit">Озвучить</button>
-        </form>
-        <p id="status" role="status" aria-live="polite"></p>
-        <audio id="player" controls hidden></audio>
+        <div class="studio">
+            <form class="panel" id="voice-form" action="/voice" method="post">
+                <label for="voice-input">Текст для озвучки</label>
+                <textarea id="voice-input" name="voice_input" placeholder="Напиши текст, который нужно прочитать…" required></textarea>
+                <div class="form-actions">
+                    <div>
+                        <label for="voice-select">Голос</label>
+                        <select id="voice-select" name="voice">
+                            <option value="">По умолчанию</option>
+                            <option value="2a1036d645634680b3cc69aeeb60375b">Спокойный женский</option>
+                            <option value="d567e990d9ad433892ed15ecfd70ce54">Молодой женский</option>
+                            <option value="7312c38557eb4fb384e3874e8e9cea67">Мужской профессиональный</option>
+                            <option value="48ec28a45588422b977a86460c11977f">Энергичный рассказчик</option>
+                        </select>
+                    </div>
+                    <button class="primary" id="speak" type="submit">Озвучить</button>
+                </div>
+                <p class="status" id="voice-status" role="status"></p>
+            </form>
+            <section class="panel output-panel" id="output" aria-labelledby="output-title">
+                <h2 id="output-title">Запись</h2>
+                <div class="sound-stage" aria-hidden="true">
+                    <div class="sound-mark"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+                <p class="empty" id="empty-output">Здесь появится готовая озвучка.</p>
+                <div class="audio-result" id="audio-result" hidden>
+                    <audio id="player" aria-label="Готовая озвучка" controls preload="metadata"></audio>
+                    <a class="action" id="download" download="maxudai.mp3"><span aria-hidden="true">↓</span> Скачать MP3</a>
+                </div>
+            </section>
+        </div>
     </main>
     <script>
         const form = document.getElementById("voice-form");
         const input = document.getElementById("voice-input");
-        const button = form.querySelector("button");
-        const status = document.getElementById("status");
+        const submit = document.getElementById("speak");
+        const feedback = document.getElementById("voice-status");
+        const outputPanel = document.getElementById("output");
+        const empty = document.getElementById("empty-output");
+        const result = document.getElementById("audio-result");
         const player = document.getElementById("player");
+        const download = document.getElementById("download");
         let audioUrl;
+
+        function initTelegram() {
+            const telegram = window.Telegram?.WebApp;
+            if (!telegram?.initData) return;
+            telegram.ready();
+            telegram.expand();
+            try {
+                telegram.setHeaderColor?.("#060910");
+                telegram.setBackgroundColor?.("#060910");
+            } catch {
+                // Older clients may only support theme colors.
+            }
+        }
+
+        if (window.Telegram?.WebApp) initTelegram();
+        else document.getElementById("telegram-sdk").addEventListener("load", initTelegram);
+
+        function showStatus(text, error = false) {
+            feedback.textContent = text;
+            feedback.classList.toggle("error", error);
+        }
+
+        player.addEventListener("error", () => {
+            result.hidden = true;
+            empty.hidden = false;
+            showStatus("Не удалось воспроизвести запись. Попробуй озвучить текст ещё раз.", true);
+        });
 
         form.addEventListener("submit", async (event) => {
             event.preventDefault();
-            if (!input.value.trim()) {
-                status.textContent = "Введите текст для озвучки.";
+            const text = input.value.trim();
+            if (submit.disabled) return;
+            if (!text) {
+                showStatus("Введи текст для озвучки.", true);
                 return;
             }
-            button.disabled = true;
-            status.textContent = "Создаём аудио...";
+
+            submit.disabled = true;
+            submit.textContent = "Озвучиваю…";
+            outputPanel.setAttribute("aria-busy", "true");
+            showStatus("Создаю аудио…");
+            const data = new FormData(form);
+            data.set("voice_input", text);
             try {
-                const response = await fetch(form.action, {
-                    method: "POST",
-                    body: new FormData(form),
-                });
-                if (!response.ok) throw new Error(`Ошибка сервера (${response.status})`);
+                const response = await fetch(form.action, { method: "POST", body: data });
+                if (!response.ok) throw new Error("Speech service failed");
                 const audio = await response.blob();
-                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                if (!audio.size || !audio.type.startsWith("audio/")) throw new Error("Audio is missing");
+
+                const previousUrl = audioUrl;
                 audioUrl = URL.createObjectURL(audio);
                 player.src = audioUrl;
-                player.hidden = false;
-                status.textContent = "";
-            } catch (error) {
-                status.textContent = "Не удалось создать аудио. Попробуйте ещё раз.";
-                console.error(error);
+                download.href = audioUrl;
+                if (previousUrl) URL.revokeObjectURL(previousUrl);
+                empty.hidden = true;
+                result.hidden = false;
+                showStatus("Озвучка готова.");
+                if (window.matchMedia("(max-width: 760px)").matches) {
+                    outputPanel.scrollIntoView({ block: "nearest" });
+                }
+            } catch {
+                showStatus("Не удалось создать аудио. Попробуй ещё раз.", true);
             } finally {
-                button.disabled = false;
+                submit.disabled = false;
+                submit.textContent = "Озвучить";
+                outputPanel.removeAttribute("aria-busy");
             }
         });
     </script>
