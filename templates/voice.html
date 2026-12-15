@@ -75,7 +75,7 @@
         .primary:disabled { cursor: wait; opacity: .7; }
         main { padding-block: clamp(24px, 5vw, 66px) max(30px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px)); }
         h1 { margin: 0 0 clamp(16px, 3vw, 30px); font: 500 clamp(26px, 4.5vw, 52px)/1.16 "Unbounded", system-ui, sans-serif; letter-spacing: -.055em; }
-        .studio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; }
+        .studio { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 16px; align-items: start; }
         .panel {
             min-width: 0;
             margin: 0;
@@ -104,26 +104,97 @@
         .status { margin: 11px 0 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
         .status.error { color: #ffbaaa; }
         .status:empty { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-        .output-panel { display: flex; flex-direction: column; min-height: 0; scroll-margin-block: 14px; }
-        .output-panel h2 { margin: 0; font-size: 17px; }
-        .sound-stage {
-            flex: 1;
-            display: grid;
-            place-items: center;
-            min-height: 116px;
-            margin-top: 14px;
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            background: radial-gradient(ellipse at 50% 85%, #1b4f84, #081220 73%);
+        .output-panel {
+            padding: 16px;
+            scroll-margin-block: 14px;
+            background: linear-gradient(148deg, #10243b, var(--panel) 76%);
         }
-        .sound-mark { display: flex; align-items: center; gap: 7px; color: var(--accent-light); }
-        .sound-mark span { width: 5px; height: var(--bar, 22px); border-radius: 4px; background: currentColor; }
-        .sound-mark span:nth-child(2), .sound-mark span:nth-child(6) { --bar: 36px; }
-        .sound-mark span:nth-child(3), .sound-mark span:nth-child(5) { --bar: 49px; }
-        .sound-mark span:nth-child(4) { --bar: 62px; }
-        .empty { margin: 12px 0 0; color: var(--muted); font-size: 14px; }
-        .audio-result { display: grid; justify-items: start; gap: 10px; margin-top: 13px; }
-        audio { width: 100%; }
+        .empty {
+            display: grid;
+            place-content: center;
+            justify-items: center;
+            gap: 12px;
+            min-height: 148px;
+            margin: 0;
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .empty p { margin: 0; }
+        .sound-mark { display: flex; align-items: center; gap: 5px; color: var(--accent-light); }
+        .sound-mark span { width: 4px; height: var(--bar, 13px); border-radius: 4px; background: currentColor; }
+        .sound-mark span:nth-child(2), .sound-mark span:nth-child(4) { --bar: 23px; }
+        .sound-mark span:nth-child(3) { --bar: 32px; }
+        .audio-header { display: flex; align-items: center; gap: 9px; }
+        .play, .speed, .audio-download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex: 0 0 auto;
+            min-width: 44px;
+            height: 44px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: #10233a;
+            color: var(--accent-light);
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 650;
+        }
+        .speed:hover, .audio-download:hover { background: #173557; }
+        .play {
+            border-color: var(--accent);
+            border-radius: 50%;
+            background: var(--accent);
+            color: #061326;
+        }
+        .play:hover { background: #68afff; }
+        .play::before {
+            content: "";
+            width: 0;
+            height: 0;
+            margin-left: 2px;
+            border-block: 7px solid transparent;
+            border-left: 10px solid currentColor;
+        }
+        .play.is-playing::before {
+            width: 11px;
+            height: 14px;
+            margin: 0;
+            border: solid currentColor;
+            border-width: 0 3px;
+        }
+        .audio-name { flex: 1; min-width: 0; }
+        .audio-name h2 { margin: 0; font-size: 15px; line-height: 1.25; }
+        .audio-name small { color: var(--muted); font-size: 12px; }
+        .audio-download { font-size: 22px; }
+        .wave { position: relative; margin-top: 12px; border-radius: 8px; }
+        .wave:focus-within { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+        .wave-bars { display: flex; align-items: center; gap: 2px; height: 49px; }
+        .wave-bars span {
+            flex: 1;
+            min-width: 1px;
+            height: var(--level, 4px);
+            border-radius: 4px;
+            background: var(--accent);
+        }
+        .wave-bars .played { background: var(--accent-light); }
+        .wave input {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            opacity: 0;
+            cursor: pointer;
+        }
+        .audio-timing { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+        @media (max-width: 380px) {
+            .output-panel { padding: 12px; }
+            .audio-header { gap: 6px; }
+            .audio-name h2 { font-size: 14px; }
+        }
         @media (max-width: 760px) {
             .studio { grid-template-columns: minmax(0, 1fr); gap: 12px; }
             .panel { border-radius: 16px; }
@@ -161,15 +232,24 @@
                 </div>
                 <p class="status" id="voice-status" role="status"></p>
             </form>
-            <section class="panel output-panel" id="output" aria-labelledby="output-title">
-                <h2 id="output-title">Запись</h2>
-                <div class="sound-stage" aria-hidden="true">
-                    <div class="sound-mark"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+            <section class="panel output-panel" id="output" aria-label="Запись">
+                <div class="empty" id="empty-output">
+                    <div class="sound-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+                    <p>Здесь появится готовая озвучка.</p>
                 </div>
-                <p class="empty" id="empty-output">Здесь появится готовая озвучка.</p>
-                <div class="audio-result" id="audio-result" hidden>
-                    <audio id="player" aria-label="Готовая озвучка" controls preload="metadata"></audio>
-                    <a class="action" id="download" download="maxudai.mp3"><span aria-hidden="true">↓</span> Скачать MP3</a>
+                <div id="audio-result" hidden>
+                    <div class="audio-header">
+                        <button class="play" id="play" type="button" aria-label="Воспроизвести"></button>
+                        <div class="audio-name"><h2>Голосовое сообщение</h2><small>MP3</small></div>
+                        <button class="speed" id="speed" type="button" aria-label="Скорость воспроизведения 1×">1×</button>
+                        <a class="audio-download" id="download" download="maxudai.mp3" aria-label="Скачать MP3" title="Скачать MP3">↓</a>
+                    </div>
+                    <div class="wave">
+                        <div class="wave-bars" id="wave-bars" aria-hidden="true"></div>
+                        <input id="seek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Перемотка записи" disabled>
+                    </div>
+                    <div class="audio-timing" aria-hidden="true"><span id="elapsed">0:00</span><span id="duration">–:–</span></div>
+                    <audio id="player" preload="metadata" hidden></audio>
                 </div>
             </section>
         </div>
@@ -184,6 +264,16 @@
         const result = document.getElementById("audio-result");
         const player = document.getElementById("player");
         const download = document.getElementById("download");
+        const play = document.getElementById("play");
+        const speed = document.getElementById("speed");
+        const seek = document.getElementById("seek");
+        const waveform = document.getElementById("wave-bars");
+        const elapsed = document.getElementById("elapsed");
+        const duration = document.getElementById("duration");
+        const rates = [1, 1.25, 1.5, 2];
+        const bars = Array.from({ length: 52 }, () => document.createElement("span"));
+        waveform.append(...bars);
+        let speedIndex = 0;
         let audioUrl;
 
         function initTelegram() {
@@ -205,6 +295,97 @@
         function showStatus(text, error = false) {
             feedback.textContent = text;
             feedback.classList.toggle("error", error);
+        }
+
+        function timeLabel(seconds) {
+            const total = Math.floor(seconds);
+            return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+        }
+
+        function updateProgress() {
+            const length = Number.isFinite(player.duration) ? player.duration : 0;
+            const current = player.currentTime;
+            const progress = length ? Math.min(1, current / length) : 0;
+            const playedBars = Math.floor(progress * bars.length);
+            for (const [index, bar] of bars.entries()) {
+                bar.classList.toggle("played", index < playedBars);
+            }
+            elapsed.textContent = timeLabel(current);
+            duration.textContent = length ? timeLabel(length) : "–:–";
+            seek.disabled = !length;
+            seek.max = length || 1;
+            seek.value = current;
+            if (length) seek.setAttribute("aria-valuetext", `${timeLabel(current)} из ${timeLabel(length)}`);
+            else seek.removeAttribute("aria-valuetext");
+        }
+
+        function updatePlayButton() {
+            const playing = !player.paused && !player.ended;
+            play.classList.toggle("is-playing", playing);
+            play.setAttribute("aria-label", playing ? "Пауза" : "Воспроизвести");
+        }
+
+        play.addEventListener("click", async () => {
+            if (!player.paused) {
+                player.pause();
+                return;
+            }
+            try {
+                await player.play();
+            } catch (error) {
+                if (error.name !== "AbortError") showStatus("Не удалось воспроизвести запись.", true);
+            }
+        });
+
+        speed.addEventListener("click", () => {
+            speedIndex = (speedIndex + 1) % rates.length;
+            player.defaultPlaybackRate = player.playbackRate = rates[speedIndex];
+            const label = `${rates[speedIndex]}×`;
+            speed.textContent = label;
+            speed.setAttribute("aria-label", `Скорость воспроизведения ${label}`);
+        });
+
+        seek.addEventListener("input", () => {
+            player.currentTime = Number(seek.value);
+            updateProgress();
+        });
+        for (const event of ["loadedmetadata", "durationchange", "timeupdate", "seeked"]) {
+            player.addEventListener(event, updateProgress);
+        }
+        for (const event of ["play", "pause", "ended", "emptied"]) {
+            player.addEventListener(event, updatePlayButton);
+        }
+
+        async function drawWaveform(audio, url) {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+
+            let context;
+            try {
+                context = new AudioContext();
+                const buffer = await context.decodeAudioData(await audio.arrayBuffer());
+                if (url !== audioUrl) return;
+
+                const samples = buffer.getChannelData(0);
+                const levels = bars.map((_, index) => {
+                    const start = Math.floor(samples.length * index / bars.length);
+                    const end = Math.floor(samples.length * (index + 1) / bars.length);
+                    const stride = Math.max(1, Math.floor((end - start) / 256));
+                    let peak = 0;
+                    for (let i = start; i < end; i += stride) {
+                        peak = Math.max(peak, Math.abs(samples[i]));
+                    }
+                    return peak;
+                });
+                const maximum = Math.max(.001, ...levels);
+                for (const [index, bar] of bars.entries()) {
+                    bar.style.setProperty("--level", `${4 + 39 * Math.sqrt(levels[index] / maximum)}px`);
+                }
+            } catch {
+                // Playback and seeking also work with the flat waveform.
+            } finally {
+                context?.close().catch(() => {});
+            }
         }
 
         player.addEventListener("error", () => {
@@ -236,11 +417,16 @@
 
                 const previousUrl = audioUrl;
                 audioUrl = URL.createObjectURL(audio);
+                for (const bar of bars) bar.style.removeProperty("--level");
                 player.src = audioUrl;
+                player.playbackRate = rates[speedIndex];
                 download.href = audioUrl;
                 if (previousUrl) URL.revokeObjectURL(previousUrl);
                 empty.hidden = true;
                 result.hidden = false;
+                updateProgress();
+                updatePlayButton();
+                drawWaveform(audio, audioUrl);
                 showStatus("Озвучка готова.");
                 if (window.matchMedia("(max-width: 760px)").matches) {
                     outputPanel.scrollIntoView({ block: "nearest" });
