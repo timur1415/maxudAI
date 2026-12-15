@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#060910">
+    <title>Озвучка текста — MaxudAI</title>
+    {% include 'assets/chat-fonts.html' %}
+    <style>
+        :root {
+            color-scheme: dark;
+            font-family: "Golos Text", system-ui, sans-serif;
+            color: #eff7ff;
+            background: #060910;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding: 24px;
+            background: linear-gradient(#1b4f84, #060910 400px);
+        }
+        main { width: min(100%, 600px); margin: 60px auto; }
+        a { color: #a4e5ff; }
+        h1 { font-size: 30px; }
+        form { display: grid; gap: 12px; }
+        textarea, select, button { font: inherit; border-radius: 12px; }
+        textarea, select {
+            width: 100%;
+            padding: 14px;
+            color: inherit;
+            background: #101b2a;
+            border: 1px solid #304560;
+        }
+        textarea { min-height: 160px; resize: vertical; }
+        button {
+            min-height: 44px;
+            padding: 10px 20px;
+            border: 0;
+            background: #308dff;
+            color: #061326;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .6; cursor: wait; }
+        audio { width: 100%; margin-top: 20px; }
+        [hidden] { display: none; }
+        #status { min-height: 1.5em; color: #ffbaaa; }
+    </style>
+</head>
+<body>
+    <main>
+        <a href="/">← Вернуться в чат</a>
+        <h1>Озвучка текста</h1>
+        <form id="voice-form" action="/voice" method="post">
+            <label for="voice-input">Текст для озвучки</label>
+            <textarea id="voice-input" name="voice_input" placeholder="Напишите текст..." required></textarea>
+            <label for="voice-select">Голос</label>
+            <select id="voice-select" name="voice">
+                <option value="">По умолчанию</option>
+                <option value="2a1036d645634680b3cc69aeeb60375b">Спокойный женский</option>
+                <option value="d567e990d9ad433892ed15ecfd70ce54">Молодой женский</option>
+                <option value="7312c38557eb4fb384e3874e8e9cea67">Мужской профессиональный</option>
+                <option value="48ec28a45588422b977a86460c11977f">Энергичный рассказчик</option>
+            </select>
+            <button type="submit">Озвучить</button>
+        </form>
+        <p id="status" role="status" aria-live="polite"></p>
+        <audio id="player" controls hidden></audio>
+    </main>
+    <script>
+        const form = document.getElementById("voice-form");
+        const input = document.getElementById("voice-input");
+        const button = form.querySelector("button");
+        const status = document.getElementById("status");
+        const player = document.getElementById("player");
+        let audioUrl;
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (!input.value.trim()) {
+                status.textContent = "Введите текст для озвучки.";
+                return;
+            }
+            button.disabled = true;
+            status.textContent = "Создаём аудио...";
+            try {
+                const response = await fetch(form.action, {
+                    method: "POST",
+                    body: new FormData(form),
+                });
+                if (!response.ok) throw new Error(`Ошибка сервера (${response.status})`);
+                const audio = await response.blob();
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                audioUrl = URL.createObjectURL(audio);
+                player.src = audioUrl;
+                player.hidden = false;
+                status.textContent = "";
+            } catch (error) {
+                status.textContent = "Не удалось создать аудио. Попробуйте ещё раз.";
+                console.error(error);
+            } finally {
+                button.disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>

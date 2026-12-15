@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse
 from openai import AsyncOpenAI
 from pydantic import BaseModel, TypeAdapter
 from starlette.templating import Jinja2Templates
+
 from config.config import OPENAI_BASE_URL, OPENAI_TOKEN
 
 templates = Jinja2Templates(directory="templates")
@@ -44,6 +45,7 @@ async def index(request: Request):
         name="index.html",
         context={},
     )
+
 
 
 
