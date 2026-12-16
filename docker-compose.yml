@@ -1,6 +1,7 @@
 services:
-  maxudAI:
+  maxudai:
     build: .
+    image: maxudai:latest
     container_name: maxudAI
     restart: unless-stopped
     env_file:
