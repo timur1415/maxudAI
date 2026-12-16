@@ -1,5 +1,5 @@
 services:
-  vpn_bot:
+  maxudAI:
     build: .
     container_name: maxudAI
     restart: unless-stopped
