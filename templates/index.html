@@ -134,12 +134,18 @@
             padding: 8px 0 max(20px, env(safe-area-inset-bottom), var(--tg-content-safe-area-inset-bottom, 0px));
             background: var(--page);
         }
-        .photo-link {
+        .tool-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 9px;
+        }
+        .tool-link {
             display: inline-flex;
             align-items: center;
-            gap: 7px;
-            min-height: 38px;
-            margin-bottom: 9px;
+            justify-content: center;
+            gap: 8px;
+            min-height: 40px;
             padding: 0 13px;
             border: 1px solid #a4e5ff66;
             border-radius: 11px;
@@ -149,15 +155,8 @@
             font-weight: 600;
             text-decoration: none;
         }
-        .photo-link:hover { background: #173b60; border-color: var(--accent-light); }
-        .photo-link:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
-        .photo-link-icon {
-            width: 15px;
-            height: 13px;
-            border: 1px solid currentColor;
-            border-radius: 3px;
-            background: linear-gradient(140deg, transparent 53%, currentColor 54% 60%, transparent 61%) bottom / 80% 75% no-repeat;
-        }
+        .tool-link:hover { background: #173b60; border-color: var(--accent-light); }
+        .tool-link:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
         .is-empty .composer { position: static; padding: 0; background: transparent; }
         form {
             display: flex;
@@ -413,6 +412,14 @@
                 background: transparent;
             }
             .keyboard-open .composer, .keyboard-open .is-empty .composer { padding-bottom: 8px; }
+            .tool-link {
+                flex: auto;
+                gap: 5px;
+                padding-inline: 4px;
+                min-height: 44px;
+                font-size: clamp(11.5px, 3.45vw, 14px);
+            }
+            .tool-link svg { width: 1.35em; height: 1.35em; }
             form { border-color: var(--line); border-radius: 20px; }
             form:focus-within { border-color: #73a9d8; box-shadow: none; }
             textarea {
@@ -438,11 +445,16 @@
         <h1 id="welcome">Что обсудим?</h1>
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
         <div class="composer">
-            <a class="photo-link" href="/ai_photo" aria-label="Открыть генератор изображений">
-                <span class="photo-link-icon" aria-hidden="true"></span>
-                Создать изображение
-            </a>
-            <a class="photo-link" href="/voice">Озвучить текст</a>
+            <nav class="tool-links" aria-label="Инструменты">
+                <a class="tool-link" href="/ai_photo">
+                    {% include 'assets/image-icon.html' %}
+                    Создать изображение
+                </a>
+                <a class="tool-link" href="/voice">
+                    {% include 'assets/voice-icon.html' %}
+                    Озвучить текст
+                </a>
+            </nav>
             <p class="voice-status" id="voice-status" role="status"></p>
             <form id="chat-form" action="/api/chat" method="post">
                 <textarea id="message" name="question" rows="1" placeholder="Напишите сообщение…" aria-label="Сообщение" required></textarea>

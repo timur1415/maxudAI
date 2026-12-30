@@ -230,7 +230,10 @@
                             <option value="48ec28a45588422b977a86460c11977f">Энергичный рассказчик</option>
                         </select>
                     </div>
-                    <button class="primary" id="speak" type="submit">Озвучить</button>
+                    <button class="primary" id="speak" type="submit">
+                        {% include 'assets/voice-icon.html' %}
+                        <span>Озвучить</span>
+                    </button>
                 </div>
                 <p class="status" id="voice-status" role="status"></p>
             </form>
@@ -260,6 +263,7 @@
         const form = document.getElementById("voice-form");
         const input = document.getElementById("voice-input");
         const submit = document.getElementById("speak");
+        const submitLabel = submit.querySelector("span");
         const feedback = document.getElementById("voice-status");
         const outputPanel = document.getElementById("output");
         const empty = document.getElementById("empty-output");
@@ -406,7 +410,7 @@
             }
 
             submit.disabled = true;
-            submit.textContent = "Озвучиваю…";
+            submitLabel.textContent = "Озвучиваю…";
             outputPanel.setAttribute("aria-busy", "true");
             showStatus("Создаю аудио…");
             const data = new FormData(form);
@@ -437,7 +441,7 @@
                 showStatus("Не удалось создать аудио. Попробуй ещё раз.", true);
             } finally {
                 submit.disabled = false;
-                submit.textContent = "Озвучить";
+                submitLabel.textContent = "Озвучить";
                 outputPanel.removeAttribute("aria-busy");
             }
         });

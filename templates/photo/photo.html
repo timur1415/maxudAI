@@ -123,6 +123,13 @@
         textarea::placeholder { color: #91a8c0; }
         .form-actions { display: grid; gap: 8px; }
         button { cursor: pointer; }
+        #generate {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+        #generate svg { flex: none; }
         .generate {
             min-height: 46px;
             padding: 10px 15px;
@@ -255,7 +262,7 @@
             .photo-form { grid-template-columns: minmax(0, 1fr); gap: 9px; padding: 12px; border: 0; }
             .photo-form > .status, .photo-form > .error { margin: 0; }
             .form-actions { display: flex; flex-wrap: wrap; }
-            .generate { flex: 1 1 146px; }
+            .form-actions > button { flex: 1 1 152px; padding-inline: 8px; font-size: 14px; }
             #result { padding: 10px 12px 12px; border-top: 1px solid var(--line); }
             .preview-photo { height: auto; max-height: 55vh; }
             .sample-photo { aspect-ratio: 4 / 3; object-position: center; }
@@ -263,7 +270,6 @@
         }
         @media (max-width: 380px) {
             .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
-            .generate { flex-basis: 130px; }
             .action { padding-inline: 9px; }
         }
     </style>
@@ -291,7 +297,10 @@
                 </div>
                 <div class="form-actions">
                     <button class="action" id="attach" type="button" hidden><span aria-hidden="true">+</span> Прикрепить фото</button>
-                    <button class="generate" id="generate" type="submit">Сгенерировать</button>
+                    <button class="generate" id="generate" type="submit">
+                        {% include 'assets/image-icon.html' %}
+                        <span>Сгенерировать</span>
+                    </button>
                 </div>
                 <input id="image" type="file" name="image" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Выбрать фото">
                 <p class="status" id="attachment-status" role="status"></p>
@@ -334,6 +343,7 @@
         const attachmentStatus = document.getElementById("attachment-status");
         const picker = document.getElementById("picker");
         const submit = document.getElementById("generate");
+        const submitLabel = submit.querySelector("span");
         const useExample = document.getElementById("use-example");
         const generationStatus = document.getElementById("generation-status");
         const errorOutput = document.getElementById("generation-error");
@@ -603,7 +613,7 @@
 
             generating = true;
             setBusy();
-            submit.textContent = "Создаю изображение…";
+            submitLabel.textContent = "Создаю изображение…";
             generationStatus.textContent = "Это может занять до двух минут.";
             errorOutput.textContent = "";
             result.setAttribute("aria-busy", "true");
@@ -639,7 +649,7 @@
                 generationStatus.textContent = "";
                 generating = false;
                 setBusy();
-                submit.textContent = "Сгенерировать";
+                submitLabel.textContent = "Сгенерировать";
                 result.removeAttribute("aria-busy");
             }
         });
