@@ -1,0 +1,222 @@
+<style>
+    body { isolation: isolate; }
+    .snowfall {
+        position: fixed;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: -1;
+        color: #e6f8ff;
+        user-select: none;
+    }
+    .snowfall span {
+        position: absolute;
+        top: 0;
+        line-height: 1;
+        width: 1em;
+        height: 1em;
+        text-align: center;
+        animation: snow-drift linear infinite;
+    }
+    .snowfall span:empty {
+        background: currentColor;
+        border-radius: 50%;
+        box-shadow: 0 0 1.5em #b8e4ff99;
+    }
+    #chat:not(.is-empty) .snowfall { opacity: .38; }
+    @keyframes snow-drift {
+        0% { transform: translate(-16px, -24px); }
+        35% { transform: translate(22px, 35vh) rotate(60deg); }
+        70% { transform: translate(-10px, 70vh) rotate(125deg); }
+        100% { transform: translate(20px, 101vh) rotate(180deg); }
+    }
+
+    .winter-tree {
+        --art: url("data:image/webp;base64,{% include 'assets/winter.webp.b64' %}");
+        display: none;
+        position: fixed;
+        left: calc((100% - var(--tree-space) - var(--content-width)) / 2);
+        top: 50%;
+        transform: translateY(-45%);
+        width: var(--tree-width);
+        aspect-ratio: 1024 / 1340;
+        flex: none;
+        isolation: isolate;
+        pointer-events: none;
+        user-select: none;
+    }
+    /* Leave a separate lane for the tree even when the conversation scrolls. */
+    @media (min-width: 951px), (min-width: 761px) and (hover: hover) {
+        #chat {
+            --tree-width: min(26vw, 47vh, 400px);
+            --tree-space: calc(var(--tree-width) + min(5vw, 76px));
+            --content-width: min(59vw, 800px);
+            width: calc(var(--tree-space) + var(--content-width));
+            padding-inline-start: var(--tree-space);
+        }
+        #chat .winter-tree { display: block; }
+    }
+    @media (min-width: 951px) {
+        main.shell {
+            --tree-width: min(20vw, 42vh, 320px);
+            --tree-space: calc(var(--tree-width) + 2vw);
+            --content-width: min(76vw, 1120px);
+            width: calc(var(--tree-space) + var(--content-width));
+            padding-inline-start: var(--tree-space);
+        }
+        main.shell:has(.photo-form) { --content-width: min(76vw, 1010px); }
+        main.shell .winter-tree { display: block; }
+    }
+    @media (max-width: 760px) and (min-height: 540px),
+           (max-width: 950px) and (min-height: 540px) and (hover: none) and (orientation: portrait) {
+        body:not(.keyboard-open) #chat.is-empty .winter-tree {
+            display: block;
+            position: relative;
+            inset: auto;
+            transform: none;
+            width: clamp(144px, min(48vw, 25vh), 224px);
+            margin: auto auto 24px;
+        }
+        body:not(.keyboard-open) #chat.is-empty h1 {
+            flex: none;
+            margin-bottom: auto;
+        }
+        .winter-tree .winter-wish { width: min(78vw, 250px); font-size: 14px; }
+    }
+    @media (max-width: 380px) {
+        #chat .photo-link { padding-inline: 8px; gap: 4px; font-size: min(3.6vw, 13px); }
+        #message { padding-inline: 4px; }
+        #message::placeholder { font-size: 13px; }
+    }
+
+    .winter-tree::before, .winter-tree::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+    }
+    .winter-tree::before {
+        inset: -10% -12%;
+        background: radial-gradient(ellipse, #1995df47, #0b5ece18 51%, transparent 70%);
+    }
+    .winter-tree::after {
+        inset: 78% -10% -5%;
+        background: radial-gradient(ellipse, #accfff9e 12%, #398fef60 38%, transparent 70%);
+    }
+    .winter-fir {
+        position: absolute;
+        inset: 0 0 auto;
+        aspect-ratio: 1024 / 1140;
+        background: var(--art) 0 0 / 100% auto no-repeat;
+    }
+    .winter-fir::before {
+        content: "";
+        position: absolute;
+        left: 54%;
+        top: 10%;
+        width: 52%;
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        background: radial-gradient(closest-side, #fff5a9ae, #ffae0036 46%, transparent);
+        animation: star-glow 3.2s ease-in-out infinite;
+    }
+    .winter-light {
+        position: absolute;
+        width: 11%;
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        background: radial-gradient(closest-side, white 9%, #fff8acda 18%, #ffc13e70 39%, transparent);
+        animation: garland 2.8s ease-in-out infinite;
+    }
+    .winter-glint {
+        position: absolute;
+        width: 7%;
+        aspect-ratio: 1;
+        translate: -50% -50%;
+        background: #fffce5;
+        clip-path: polygon(50% 0, 60% 40%, 95% 50%, 60% 60%, 50% 100%, 40% 60%, 5% 50%, 40% 40%);
+        animation: winter-sparkle 4s ease-in-out infinite;
+    }
+    @keyframes star-glow { 50% { opacity: .4; transform: scale(.74); } }
+    @keyframes garland {
+        0%, 62%, 100% { opacity: .04; }
+        22% { opacity: 1; }
+    }
+    @keyframes winter-sparkle {
+        0%, 46%, 100% { transform: scale(.12) rotate(0); opacity: 0; }
+        23% { transform: scale(1.05) rotate(90deg); opacity: 1; }
+    }
+
+    /* The three bows and boxes occupy the bottom row of the same sprite sheet. */
+    .winter-gift {
+        position: absolute;
+        bottom: 3%;
+        width: calc(var(--w) / 1024 * 100%);
+        aspect-ratio: var(--w) / 372;
+        padding: 0;
+        border: 0;
+        border-radius: 24%;
+        background: var(--art) no-repeat;
+        background-size: calc(1024 / var(--w) * 100%) auto;
+        background-position: calc(var(--x) / (1024 - var(--w)) * 100%) 100%;
+        filter: drop-shadow(0 6px 6px #02071988);
+        cursor: pointer;
+        pointer-events: auto;
+        transform-origin: 50% 95%;
+        transition: transform .24s ease, filter .24s;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .winter-red { --x: 8; --w: 324; left: 5%; }
+    .winter-blue { --x: 340; --w: 350; left: 33%; bottom: 0; z-index: 1; }
+    .winter-mint { --x: 700; --w: 324; right: 5%; }
+    .winter-gift:focus-visible { outline: 2px solid #fff4bc; outline-offset: 3px; }
+    @media (hover: hover) {
+        .winter-gift:hover {
+            filter: drop-shadow(0 0 12px #fff3a97a);
+            transform: translateY(-8%) rotate(-5deg);
+        }
+    }
+    .winter-gift:active { transform: scale(.92); }
+    .winter-wish {
+        position: absolute;
+        bottom: 28%;
+        left: 50%;
+        translate: -50% 0;
+        width: min(100%, 292px);
+        padding: 14px 16px;
+        border: 1px solid #ffdc8599;
+        border-radius: 18px;
+        color: #fffaee;
+        background: #091c35f5;
+        box-shadow: 0 6px 22px #0006, 0 0 32px #ffc94940;
+        text-align: center;
+        font-size: 15px;
+        font-weight: 550;
+        line-height: 1.4;
+        text-wrap: balance;
+        z-index: 4;
+    }
+    .winter-wish:empty { display: none; }
+    .winter-confetti {
+        position: absolute;
+        width: 5px;
+        height: 9px;
+        border-radius: 2px;
+        pointer-events: none;
+        z-index: 3;
+    }
+    .winter-firework {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        box-shadow: 0 0 7px currentColor, 0 0 16px currentColor;
+    }
+    @media (max-width: 950px) {
+        .snowfall span:nth-child(n+32) { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .snowfall span { animation: none; top: var(--rest); }
+        .winter-fir::before, .winter-light, .winter-glint { animation: none; }
+        .winter-light { opacity: .45; }
+        .winter-gift { transition: none; }
+    }
+</style>

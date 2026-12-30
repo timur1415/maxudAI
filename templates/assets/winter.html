@@ -1,0 +1,115 @@
+<div class="snowfall" aria-hidden="true"></div>
+<div class="winter-tree" role="group" aria-label="Подарки под ёлкой">
+    <div class="winter-fir" aria-hidden="true"></div>
+    <button class="winter-gift winter-red" type="button" aria-label="Открыть красный подарок"></button>
+    <button class="winter-gift winter-blue" type="button" aria-label="Открыть синий подарок"></button>
+    <button class="winter-gift winter-mint" type="button" aria-label="Открыть мятный подарок"></button>
+    <div class="winter-wish" role="status"></div>
+</div>
+<script>
+    (() => {
+        const snow = document.querySelector(".snowfall");
+        for (let i = 0; i < 80; i++) {
+            const flake = document.createElement("span");
+            const crystal = i % 9 === 0;
+            if (crystal) flake.textContent = "❄︎";
+            const size = Math.random();
+            flake.style.left = Math.random() * 100 + "%";
+            flake.style.setProperty("--rest", Math.random() * 100 + "%");
+            flake.style.fontSize = (crystal ? 10 + size * 9 : 1.5 + size * 3.5) + "px";
+            flake.style.opacity = .2 + size * .5;
+            flake.style.animationDuration = 22 - size * 12 + "s";
+            flake.style.animationDelay = -Math.random() * 24 + "s";
+            snow.append(flake);
+        }
+
+        const tree = document.querySelector(".winter-tree");
+        const fir = tree.querySelector(".winter-fir");
+        const wish = tree.querySelector(".winter-wish");
+        const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+        // Positions on the 1024 × 1140 tree sprite, in garland order.
+        function illuminate(points, className, delay) {
+            points.forEach(([x, y], index) => {
+                const light = document.createElement("span");
+                light.className = className;
+                light.style.left = x / 1024 * 100 + "%";
+                light.style.top = y / 1140 * 100 + "%";
+                light.style.animationDelay = (index - points.length) * delay + "s";
+                fir.append(light);
+            });
+        }
+        illuminate([
+            [587,224], [541,256], [480,284], [428,320], [388,331],
+            [387,394], [429,438], [489,468], [556,488], [627,491], [697,464],
+            [581,606], [496,650], [402,654], [330,630], [289,597], [271,564],
+            [190,745], [209,781], [262,820], [332,831], [414,791], [460,748],
+            [520,794], [594,829], [685,839], [760,843], [819,824], [844,796],
+            [932,921], [906,954], [858,985], [751,1016], [675,1010], [594,978],
+            [135,955], [94,925], [87,892], [786,602], [764,636], [735,664]
+        ], "winter-light", .13);
+        illuminate([[553,110], [461,346], [333,504], [637,568], [736,722], [240,902], [668,903]], "winter-glint", .81);
+
+        const colors = ["#ffd55b", "#f77d78", "#96eaff", "#68f6c2", "#fff4d9"];
+        function burst(x, y, firework = false) {
+            const radius = Math.min(tree.clientWidth * .66, 185);
+            for (let i = 0; i < 24; i++) {
+                const piece = document.createElement("span");
+                piece.className = firework ? "winter-confetti winter-firework" : "winter-confetti";
+                piece.style.color = colors[i % colors.length];
+                piece.style.background = "currentColor";
+                piece.style.left = x + "px";
+                piece.style.top = y + "px";
+                tree.append(piece);
+
+                // Gifts throw confetti upwards. The star sends sparks in every direction.
+                const angle = Math.PI * (firework ? i / 12 : .12 + i / 30);
+                const distance = radius * (.55 + Math.random() * .45);
+                const dx = Math.cos(angle) * distance;
+                const dy = -Math.sin(angle) * distance;
+                const flight = piece.animate([
+                    { transform: "translate(0, 0)" },
+                    { transform: `translate(${dx}px, ${dy}px) rotate(200deg)`, offset: .48, opacity: 1 },
+                    { transform: `translate(${dx * 1.25}px, ${dy + 80}px) rotate(540deg)`, opacity: 0 }
+                ], { duration: 850 + Math.random() * 500, easing: "ease-out" });
+                flight.onfinish = () => piece.remove();
+            }
+        }
+
+        const opened = new Set();
+        function celebrate(gift) {
+            gift.animate([
+                { transform: "scale(.86)" },
+                { transform: "translateY(-22%) rotate(9deg)" },
+                { transform: "rotate(-5deg)" },
+                { transform: "none" }
+            ], { duration: 570, easing: "ease-out" });
+            wish.animate([
+                { opacity: 0, transform: "translateY(12px) scale(.8)" },
+                { opacity: 1, transform: "none" }
+            ], { duration: 260, delay: 480, fill: "backwards", easing: "ease-out" });
+
+            burst(gift.offsetLeft + gift.offsetWidth / 2, gift.offsetTop + gift.offsetHeight * .24);
+            opened.add(gift);
+            if (opened.size === wishes.length) {
+                burst(fir.clientWidth * .54, fir.clientHeight * .1, true);
+                opened.clear();
+            }
+        }
+
+        const wishes = [
+            "Пусть в новом году сбудется то самое желание. Да, именно это!",
+            "Пусть твой код работает с первого раза. Даже по пятницам!",
+            "Пусть рядом всегда будет с кем делить мандарины."
+        ];
+        let hideWish;
+        tree.querySelectorAll(".winter-gift").forEach((gift, index) => {
+            gift.addEventListener("click", () => {
+                clearTimeout(hideWish);
+                wish.textContent = wishes[index];
+                if (!reducedMotion.matches && gift.animate) celebrate(gift);
+                hideWish = setTimeout(() => { wish.textContent = ""; }, 4800);
+            });
+        });
+    })();
+</script>

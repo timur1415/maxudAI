@@ -205,6 +205,7 @@
             .shell { padding-inline: max(14px, env(safe-area-inset-left), env(safe-area-inset-right)); }
         }
     </style>
+    {% include 'assets/winter-styles.html' %}
 </head>
 <body>
     <header class="shell">
@@ -212,6 +213,7 @@
         <a class="action" href="/"><span aria-hidden="true">←</span> Чат</a>
     </header>
     <main class="shell">
+        {% include 'assets/winter.html' %}
         <h1>Озвучка текста</h1>
         <div class="studio">
             <form class="panel" id="voice-form" action="/voice" method="post">

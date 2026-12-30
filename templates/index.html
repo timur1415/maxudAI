@@ -423,6 +423,7 @@
             .send:active:not(:disabled) { background: #257de8; }
         }
     </style>
+    {% include 'assets/winter-styles.html' %}
 </head>
 <body>
     <header>
@@ -433,6 +434,7 @@
         </button>
     </header>
     <main id="chat" class="is-empty" aria-label="Чат MaxudAI">
+        {% include 'assets/winter.html' %}
         <h1 id="welcome">Что обсудим?</h1>
         <div class="messages" id="messages" role="log" aria-live="polite"></div>
         <div class="composer">
